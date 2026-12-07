@@ -1,0 +1,8 @@
+# Basecamp pipeline. Vivado is not available in CI, so `make build` only
+# prints a message; bitstreams and XSAs are built locally with Vivado 2025.2
+# (`make bitstream`). Needs only make. No sudo is used anywhere.
+version: 1
+
+stages:
+  - name: build
+    run: make build

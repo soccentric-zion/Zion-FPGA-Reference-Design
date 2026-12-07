@@ -1,0 +1,35 @@
+# Build outputs (bitstreams, XSAs, Vivado projects under build/<board>/project/)
+build/
+
+# Vivado scratch files
+.Xil/
+*.jou
+*.log
+*.str
+vivado_pid*.zip
+webtalk*
+usage_statistics_webtalk.*
+
+# Vivado project directories (if a project is created outside build/)
+*.cache/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.gen/
+*.srcs/
+*.xpr
+NA/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
