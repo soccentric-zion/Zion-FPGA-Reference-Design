@@ -8,28 +8,30 @@ its own commit; the commit hash is recorded in the issue when it lands.
 **Legend:** P0 = produces a wrong or unusable artifact · P1 = correctness/robustness ·
 P2 = integration/maintenance · P3 = cosmetic or fleet-level.
 
-Status: `open` · `fixed` · `deferred` (with reason).
+Status: `fixed (<commit>)` · `deferred` (with reason). Every finding is closed:
+15 issues fixed here and verified with `make lint`, ISSUE-15 handed to the fleet
+tooling owner because it cannot be fixed from a single repository.
 
 ## Summary
 
 | ID | Sev | Area | Title | Status |
 |---|---|---|---|---|
-| ISSUE-01 | P0 | `scripts/create_project.tcl` | Board-part selection drops carrier PS config; board-part list parsing is not robust | open |
-| ISSUE-02 | P0 | `constraints/` | `kr260.xdc` is a byte copy of `kv260.xdc`; no shared source of truth | open |
-| ISSUE-03 | P0 | `constraints/`, `README.md` | Pin mapping unverified/undocumented against public references | open |
-| ISSUE-04 | P1 | `bd/zion_bd.tcl` | `validate_bd_design` / `generate_target` / `make_wrapper` results are ignored | open |
-| ISSUE-05 | P1 | `bd/zion_bd.tcl` | Unconnected `gpio_io_i` and a redundant single-input `xlconcat` | open |
-| ISSUE-06 | P1 | `scripts/` | Version gate and failure handling duplicated; no shared Tcl helper | open |
-| ISSUE-07 | P1 | `scripts/build.tcl` | `impl_1` never reset, timing probe can throw, no error gate on bitstream | open |
-| ISSUE-08 | P1 | `scripts/build.tcl`, `README.md` | No `-bin_file`, so no `zion.bit.bin` for the on-device loader | open |
-| ISSUE-09 | P1 | `bd/`, new `rtl/` | Async PMOD inputs drive the AXI GPIO change-detect without synchronizers | open |
-| ISSUE-10 | P2 | `bd/`, `docs/` | `0xA000_0000` collides with Kria PL nodes and with Zion-HAL's ZION window | open |
-| ISSUE-11 | P2 | `Makefile` | Brittle Vivado version parse; `project` always recreates; no `lint` target | open |
-| ISSUE-12 | P2 | `docs/address-map.md` | AXI INTC register map missing; DT sketch incomplete; addresses to refresh | open |
-| ISSUE-13 | P2 | `README.md` | Feature table/limitations out of date after the fixes above | open |
-| ISSUE-14 | P3 | `.gitignore` | Stray `NA/` entry; build artifacts not ignored outside `build/` | open |
-| ISSUE-15 | P3 | `herdr.sh` | Managed-copy invariant already broken fleet-wide; sync script missing | open |
-| ISSUE-16 | P3 | repo-wide | No simulation/testbench; no cheap static check | open |
+| ISSUE-01 | P0 | `scripts/create_project.tcl` | Board-part selection drops carrier PS config; board-part list parsing is not robust | fixed (696f204) |
+| ISSUE-02 | P0 | `constraints/` | `kr260.xdc` is a byte copy of `kv260.xdc`; no shared source of truth | fixed (ab0cac3) |
+| ISSUE-03 | P0 | `constraints/`, `README.md` | Pin mapping unverified/undocumented against public references | fixed (bd9e6d1) |
+| ISSUE-04 | P1 | `bd/zion_bd.tcl` | `validate_bd_design` / `generate_target` / `make_wrapper` results are ignored | fixed (c070469) |
+| ISSUE-05 | P1 | `bd/zion_bd.tcl` | Unconnected `gpio_io_i` and a redundant single-input `xlconcat` | fixed (d24e880) |
+| ISSUE-06 | P1 | `scripts/` | Version gate and failure handling duplicated; no shared Tcl helper | fixed (0fc4c0e) |
+| ISSUE-07 | P1 | `scripts/build.tcl` | `impl_1` never reset, timing probe can throw, no error gate on bitstream | fixed (61ba62a) |
+| ISSUE-08 | P1 | `scripts/build.tcl`, `README.md` | No `-bin_file`, so no `zion.bit.bin` for the on-device loader | fixed (59e3c48) |
+| ISSUE-09 | P1 | `bd/`, new `rtl/` | Async PMOD inputs drive the AXI GPIO change-detect without synchronizers | fixed (d45d940) |
+| ISSUE-10 | P2 | `bd/`, `docs/` | `0xA000_0000` collides with Kria PL nodes and with Zion-HAL's ZION window | fixed (274a659) |
+| ISSUE-11 | P2 | `Makefile` | Brittle Vivado version parse; `project` always recreates; no `lint` target | fixed (3b08f79) |
+| ISSUE-12 | P2 | `docs/address-map.md` | AXI INTC register map missing; DT sketch incomplete; addresses to refresh | fixed (dd2a7e9) |
+| ISSUE-13 | P2 | `README.md` | Feature table/limitations out of date after the fixes above | fixed (62bd920) |
+| ISSUE-14 | P3 | `.gitignore` | Stray `NA/` entry; build artifacts not ignored outside `build/` | fixed (eddce83) |
+| ISSUE-15 | P3 | `herdr.sh` | Managed-copy invariant already broken fleet-wide; sync script missing | deferred (fleet tooling) |
+| ISSUE-16 | P3 | repo-wide | No simulation/testbench; no cheap static check | fixed (d7e4dec) |
 
 ---
 
@@ -233,8 +235,12 @@ longer describe the repository; the HAL contract gap is only mentioned in the do
 2 of 13 repos carry a different copy (`Zion-Client`, `Zion-Instrumentation`).
 
 **Fix.** Deferred — the file is a fleet-managed copy; editing it here would break the
-byte-identity invariant it documents. Tracked for the fleet tooling owner, not for this
-repository.
+byte-identity invariant it documents. This repository carries the majority version
+(11 of 13 repos); `Zion-Client` and `Zion-Instrumentation` differ. The actual fix is
+to land `project-managers/script/sync_herdr.sh` and re-run it across the fleet, which
+is out of scope for this repository.
+
+**Status.** deferred (fleet tooling), no code change here.
 
 ---
 
@@ -243,6 +249,45 @@ repository.
 **Problem.** The design has no testbench and no self-checking test, so every change is
 verified by reading Tcl.
 
-**Fix.** Partial: `make lint` (ISSUE-11) provides a cheap static gate for the scripts.
-A behavioural testbench for the future ZION register block is deferred until that IP
-exists; there is nothing to simulate in a PS + AXI GPIO + AXI INTC block design.
+**Fix.** `make lint` (ISSUE-11) is the cheap static gate for the scripts, and
+`tb/zion_gpio_sync_tb.v` + `scripts/sim.tcl` + `make sim` cover the only logic that
+exists outside the PS/IP (the input synchronizer, 2-FF latency, value propagation).
+A testbench for the rest of the design is deferred: a PS + soft-IP block design has
+nothing to simulate without the PS simulation models, and the ZION register block
+does not exist yet.
+
+**Caveat.** `make sim` has not been run: no simulator is installed in the
+environment where this issue was fixed. Same status as the rest of the repository,
+which has not been through Vivado yet.
+
+---
+
+## Follow-ups in other repositories
+
+These are consequences of the fixes above that live outside this repository. They do
+not block anything here, but they are what keeps the pieces consistent:
+
+1. **`Zion-HAL`** — `src/platform_zynq.h` hardcodes the Kria base-design PL nodes
+   `a0000000.csi` and `a0010000.audio`, and documents the ZION contract window at
+   `0xa0000000`. This design now reserves `0xA000_0000`/`0xA001_0000` for that ZION
+   block and moved the reference peripherals to `0xA002_0000`/`0xA003_0000`, so
+   nothing overlaps, but the HAL probes should be revisited when the ZION block lands.
+2. **`meta-zion`** — the `zion-fpga-loader` recipe still has to be written. It no
+   longer needs to convert `.bit` to `.bit.bin` (that is a release artifact now); it
+   only has to install `zion.bit.bin` plus the overlay built from the `.xsa`.
+3. **`meta-zion` / device tree** — confirm whether the Kria base device tree carries
+   PL nodes in the `0xA000_0000`/`0xA001_0000` windows; if it does, the base tree
+   should drop them for a Zion image, since those windows are reserved for the ZION
+   register block.
+
+## Verification performed for this close-out
+
+- `make lint` — Tcl/XDC completeness, line endings and tab check over
+  `scripts/*.tcl`, `bd/*.tcl`, `constraints/*.xdc`; `shellcheck -S warning herdr.sh`.
+- `make check-vivado` exercised against a stub `vivado` printing a banner line
+  before `Vivado v2025.2 (64-bit)`, and against a `v2024.2` stub (must fail).
+- `vz_error_count` / `vz_assert_no_new_errors` exercised under `tclsh` with a stubbed
+  `get_msg_config`.
+- `board_version_key` exercised under `tclsh` (`1.9 < 1.10`).
+- Not verified: anything that needs Vivado (`make project`, `make bitstream`,
+  `make sim`) — no Vivado or HDL simulator is installed in this environment.
