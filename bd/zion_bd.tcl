@@ -12,10 +12,11 @@
 #   axi_smc             AXI SmartConnect, 1 SI -> 2 MI
 #   axi_gpio_0          AXI GPIO, dual channel
 #                         ch1: 4-bit output  -> gpio_out[3:0] (board pins, see constraints/)
-#                         ch2: 4-bit input   <- gpio_in[3:0]
+#                         ch2: 4-bit input   <- zion_gpio_sync_0 (gpio_in[3:0])
 #                         interrupt enabled
 #   axi_intc_0          AXI Interrupt Controller, level-sensitive output
 #   xlconst_gpio_zero   ties the unused gpio_io_i of the output-only ch1
+#   zion_gpio_sync_0    rtl/zion_gpio_sync.v, 2-FF sync of the async PMOD inputs
 #
 # Address map (see docs/address-map.md, keep both in sync):
 #   axi_gpio_0   0xA000_0000  64 KiB
@@ -77,6 +78,12 @@ proc create_zion_bd {} {
         CONFIG.C_INTERRUPT_PRESENT {1} \
     ] $gpio
 
+    # ---- Input synchronizer -------------------------------------------------
+    # The PMOD inputs are asynchronous to pl_clk0; retime them before the AXI
+    # GPIO change-detect logic sees them.
+    set gpio_sync [create_bd_cell -type module -reference zion_gpio_sync zion_gpio_sync_0]
+    set_property CONFIG.WIDTH {4} $gpio_sync
+
     # ---- AXI INTC -----------------------------------------------------------
     set intc [create_bd_cell -type ip -vlnv xilinx.com:ip:axi_intc axi_intc_0]
     # Level-sensitive single output (C_IRQ_CONNECTION 0 = single irq line,
@@ -102,7 +109,8 @@ proc create_zion_bd {} {
         [get_bd_pins rst_ps8_0_100M/slowest_sync_clk] \
         [get_bd_pins axi_smc/aclk] \
         [get_bd_pins axi_gpio_0/s_axi_aclk] \
-        [get_bd_pins axi_intc_0/s_axi_aclk]
+        [get_bd_pins axi_intc_0/s_axi_aclk] \
+        [get_bd_pins zion_gpio_sync_0/clk_i]
     connect_bd_net [get_bd_pins zynq_ultra_ps_e_0/pl_resetn0] \
         [get_bd_pins rst_ps8_0_100M/ext_reset_in]
     connect_bd_net [get_bd_pins rst_ps8_0_100M/interconnect_aresetn] \
@@ -122,7 +130,9 @@ proc create_zion_bd {} {
     # ---- GPIO pins ----------------------------------------------------------
     connect_bd_net [get_bd_pins axi_gpio_0/gpio_io_o]  $gpio_out
     connect_bd_net [get_bd_pins axi_gpio_0/gpio_io_i]  [get_bd_pins xlconst_gpio_zero/dout]
-    connect_bd_net [get_bd_pins axi_gpio_0/gpio2_io_i] $gpio_in
+    connect_bd_net $gpio_in [get_bd_pins zion_gpio_sync_0/async_i]
+    connect_bd_net [get_bd_pins zion_gpio_sync_0/sync_o] \
+        [get_bd_pins axi_gpio_0/gpio2_io_i]
 
     # ---- Interrupts ---------------------------------------------------------
     # One interrupt source, so it drives the controller input directly (a

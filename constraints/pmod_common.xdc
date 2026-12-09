@@ -53,6 +53,8 @@ set_property PULLDOWN TRUE [get_ports {gpio_in[*]}]
 
 # ---- Timing -------------------------------------------------------------------
 # GPIO is slow, asynchronous I/O sampled by the AXI GPIO; no I/O timing
-# relationship to pl_clk0 is required.
+# relationship to pl_clk0 is required. gpio_in is synchronized into pl_clk0 by
+# rtl/zion_gpio_sync.v, but the pins stay asynchronous to that clock, so the
+# false paths below remain the correct constraint.
 set_false_path -to   [get_ports {gpio_out[*]}]
 set_false_path -from [get_ports {gpio_in[*]}]

@@ -130,6 +130,12 @@ set_property board_part $som_part [current_project]
 set_property board_connections $board_connections [current_project]
 set_property target_language Verilog [current_project]
 
+# ---- RTL ---------------------------------------------------------------------
+# The input synchronizer is referenced by the block design (create_bd_cell
+# -type module -reference), so it has to be in the project first.
+add_files -norecurse [file join $repo_root rtl zion_gpio_sync.v]
+update_compile_order -fileset sources_1
+
 # ---- Block design -------------------------------------------------------------
 source [file join $repo_root bd zion_bd.tcl]
 create_zion_bd
