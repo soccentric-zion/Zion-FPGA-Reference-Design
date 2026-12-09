@@ -5,7 +5,8 @@
 #
 # Needs the project from scripts/create_project.tcl. Produces:
 #   build/<board>/zion_<board>.bit
-#   build/<board>/zion_<board>.xsa   (fixed platform, bitstream included)
+#   build/<board>/zion_<board>.bit.bin   (what fpga_manager/fpgautil load)
+#   build/<board>/zion_<board>.xsa       (fixed platform, bitstream included)
 
 set required_version "2025.2"
 
@@ -37,6 +38,7 @@ set build_dir  [file join $repo_root build $board]
 set proj_name  "zion_${board}"
 set xpr        [file join $build_dir project ${proj_name}.xpr]
 set bit_out    [file join $build_dir ${proj_name}.bit]
+set bin_out    [file join $build_dir ${proj_name}.bit.bin]
 set xsa_out    [file join $build_dir ${proj_name}.xsa]
 
 if {![file exists $xpr]} {
@@ -45,6 +47,12 @@ if {![file exists $xpr]} {
 }
 
 open_project $xpr
+
+# The device loader and dfx-mgr want the raw bitstream binary, not the .bit
+# container, so have write_bitstream emit both forms.
+if {[catch {set_property STEPS.WRITE_BITSTREAM.ARGS.BIN_FILE true [get_runs impl_1]} err]} {
+    vz_die "cannot enable BIN_FILE on impl_1: $err"
+}
 
 # A run counts as good only when it reached the step we care about with no
 # errors; PROGRESS alone also reports 100% for a run that finished with
@@ -109,6 +117,13 @@ if {[llength $bit_files] != 1} {
 }
 file copy -force [lindex $bit_files 0] $bit_out
 
+# Publish it under the name zion-fpga-loader expects (/lib/firmware/zion.bit.bin).
+set bin_files [glob -nocomplain -directory $run_dir *.bin]
+if {[llength $bin_files] != 1} {
+    vz_die "expected one .bin in $run_dir, found: $bin_files"
+}
+file copy -force [lindex $bin_files 0] $bin_out
+
 set err_before [vz_error_count]
 write_hw_platform -fixed -include_bit -force -file $xsa_out
 vz_assert_no_new_errors $err_before "write_hw_platform"
@@ -117,5 +132,6 @@ if {![file exists $xsa_out]} {
 }
 
 puts "INFO: wrote $bit_out"
+puts "INFO: wrote $bin_out"
 puts "INFO: wrote $xsa_out"
 close_project

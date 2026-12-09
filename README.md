@@ -39,7 +39,7 @@ Vivado **2025.2**, and only that version. It matches the AMD `rel-v2025.2` layer
 make help                      # list targets
 make build                     # CI entry point: prints a message, builds nothing
 make project   BOARD=kr260     # create build/kr260/project/zion_kr260.xpr
-make bitstream BOARD=kv260     # project + build -> build/kv260/zion_kv260.{bit,xsa}
+make bitstream BOARD=kv260     # project + build -> build/kv260/zion_kv260.{bit,bit.bin,xsa}
 make bitstream                 # both boards (BOARD defaults to "kr260 kv260")
 make clean                     # remove build/ and Vivado scratch files
 ```
@@ -55,11 +55,11 @@ vivado -mode batch -source scripts/build.tcl -tclargs kr260 8
 
 ## Releases
 
-Each tagged release carries one `.bit` and one `.xsa` per board (`zion_kr260.bit`, `zion_kr260.xsa`, `zion_kv260.bit`, `zion_kv260.xsa`). Someone builds them by hand with Vivado 2025.2 using `make bitstream` from the tagged commit, then attaches them to the release. CI does not produce them. No release exists yet.
+Each tagged release carries one `.bit`, one `.bit.bin` and one `.xsa` per board (`zion_kr260.bit`, `zion_kr260.bit.bin`, `zion_kr260.xsa`, and the same three for `zion_kv260`). `make bitstream` enables `BIN_FILE` on `write_bitstream`, so the `.bit.bin` that `fpga_manager`/`fpgautil` loads comes out of the same run rather than a separate conversion. Someone builds the three files by hand with Vivado 2025.2 from the tagged commit, then attaches them to the release. CI does not produce them. No release exists yet.
 
 ## Yocto integration
 
-meta-zion already has `zion-fpga-loader`. At boot it loads `/lib/firmware/zion.bit.bin`, and `/lib/firmware/zion.dtbo` if present, using `fpgautil`. If the files are missing it does nothing. A recipe in meta-zion will later fetch this repository's release outputs and install them there (including the `.bit` to `.bit.bin` conversion and an overlay built from the XSA). **That recipe has not been written yet.** All Yocto code stays in meta-zion; this repository contains no layers or recipes.
+meta-zion already has `zion-fpga-loader`. At boot it loads `/lib/firmware/zion.bit.bin`, and `/lib/firmware/zion.dtbo` if present, using `fpgautil`. If the files are missing it does nothing. A recipe in meta-zion will later fetch this repository's release outputs and install them there (the `.bit.bin` is already a release artifact, so the recipe only has to copy files and build the overlay from the XSA). **That recipe has not been written yet.** All Yocto code stays in meta-zion; this repository contains no layers or recipes.
 
 ## Limitations
 
