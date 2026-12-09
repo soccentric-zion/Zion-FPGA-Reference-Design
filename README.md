@@ -13,7 +13,7 @@ Zion-FPGA-Reference-Design holds the programmable-logic (PL) reference design fo
 | 3 | Project creation for KR260 / KV260 with K26 board part and carrier connections | Written, not yet run | Tcl syntax check only | [ ] `make project BOARD=kr260` and `BOARD=kv260` |
 | 4 | Vivado version gate (exactly 2025.2) in the Makefile and both Tcl scripts | Written | Makefile path checked without Vivado | [ ] Confirm the check passes under 2025.2 |
 | 5 | Build: synth -> impl -> `.bit` + `.xsa` (with bitstream) in `build/<board>/` | Written, not yet run | None | [ ] `make bitstream` produces both files per board |
-| 6 | KV260 pin constraints (PMOD J2) | Written, pins need checking | None | [ ] Check against the AMD KV260 XDC / schematic |
+| 6 | KV260 pin constraints (PMOD J2) | Written; pin set verified against AMD's KV260/Kria-PYNQ constraints | None | [ ] Confirm physical header pin order on hardware |
 | 7 | KR260 pin constraints (PMOD1) | Written, pins are a guess (TBD) | None | [ ] Check against the AMD KR260 XDC / schematic |
 | 8 | Address map and IRQ documentation for HAL / device tree | Written | None | [ ] Compare with the SDT / `lopper` output from the XSA |
 | 9 | Tagged releases with `.bit` + `.xsa` per board | Not done yet | None | [ ] First release |

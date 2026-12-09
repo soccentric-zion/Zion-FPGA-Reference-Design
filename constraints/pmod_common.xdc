@@ -9,6 +9,27 @@
 #   gpio_in[3:0]   AXI GPIO channel 2 (inputs, interrupt on change)
 #
 # PMOD I/O on the K26 is a 3.3 V HD bank (bank 45): LVCMOS33.
+#
+# ---- Mapping and sources ------------------------------------------------------
+# KV260 PMOD J2, verified against AMD's published KV260 constraints
+# (Xilinx/Kria-PYNQ kv260/base/vivado/constraints/base.xdc), the MathWorks
+# KV260 board plugin and litex-boards' xilinx_kv260.py — all three agree on the
+# same eight bank-45 pins:
+#
+#   index  package pin  SOM240_1 signal      this design
+#   -----  -----------  -------------------  -------------------
+#   0      H12          a17  IO_L4N_AD12N     gpio_out[0]
+#   1      E10          d20  IO_L7P_HDGC      gpio_out[1]
+#   2      D10          d21  IO_L7N_HDGC      gpio_out[2]
+#   3      C11          d22  IO_L9P_AD11P     gpio_out[3]
+#   4      B10          b20  IO_L9N_AD11N     gpio_in[0]
+#   5      E12          b21  IO_L8P_HDGC      gpio_in[1]
+#   6      D11          b22  IO_L8N_HDGC      gpio_in[2]
+#   7      B11          c22  IO_L10P_AD10P    gpio_in[3]
+#
+# STILL TBD: which index is physical PMOD pin 1 (top row 1..4 vs bottom row
+# 7..10) has not been checked on hardware. The pin set itself is verified.
+# KR260: the same assignment is an unverified assumption, see kr260.xdc.
 
 # ---- Outputs ------------------------------------------------------------------
 set_property PACKAGE_PIN H12 [get_ports {gpio_out[0]}]
