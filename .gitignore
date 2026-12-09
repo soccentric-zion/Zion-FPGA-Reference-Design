@@ -1,11 +1,18 @@
 # Build outputs (bitstreams, XSAs, Vivado projects under build/<board>/project/)
 build/
+# ...and the same artifacts if a build is run from somewhere else.
+*.bit
+*.bit.bin
+*.xsa
+*.hwh
+*.dcp
 
 # Vivado scratch files
 .Xil/
 *.jou
 *.log
 *.str
+*.rpt
 vivado_pid*.zip
 webtalk*
 usage_statistics_webtalk.*
@@ -19,7 +26,6 @@ usage_statistics_webtalk.*
 *.gen/
 *.srcs/
 *.xpr
-NA/
 
 # IDE files
 .vscode/
