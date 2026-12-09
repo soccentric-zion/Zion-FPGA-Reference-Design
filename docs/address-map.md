@@ -34,15 +34,28 @@ through the PS interconnect. The RPU's lower-latency path to the PL is
 
 ### AXI GPIO channels
 
-| Channel | Width | Direction | Port            | Pins                            |
-|---------|-------|-----------|-----------------|---------------------------------|
-| 1       | 4     | output    | `gpio_out[3:0]` | PMOD, see `constraints/<board>.xdc` |
-| 2       | 4     | input     | `gpio_in[3:0]`  | PMOD, see `constraints/<board>.xdc` |
+| Channel | Width | Direction | Port            | Pins                                   |
+|---------|-------|-----------|-----------------|----------------------------------------|
+| 1       | 4     | output    | `gpio_out[3:0]` | PMOD, see `constraints/pmod_common.xdc` |
+| 2       | 4     | input     | `gpio_in[3:0]`  | PMOD, see `constraints/pmod_common.xdc` |
 
-Register offsets are the standard AXI GPIO ones (PG144): `GPIO_DATA` 0x000,
-`GPIO_TRI` 0x004, `GPIO2_DATA` 0x008, `GPIO2_TRI` 0x00C, `GIER` 0x11C,
-`IP_IER` 0x128, `IP_ISR` 0x120. Channel 2 raises an interrupt on any input change
-once `GIER` and `IP_IER` bit 1 are set.
+Channel 2 is retimed by `rtl/zion_gpio_sync.v` (two flops in `pl_clk0`) before it
+reaches the GPIO, so a change is visible two clocks (20 ns) later.
+
+AXI GPIO register offsets (PG144), verified against the IP:
+
+| Offset | Register    | Notes                                                  |
+|--------|-------------|--------------------------------------------------------|
+| 0x000  | `GPIO_DATA` | channel 1 data (output value)                           |
+| 0x004  | `GPIO_TRI`  | channel 1 tristate; 0 = driven                          |
+| 0x008  | `GPIO2_DATA`| channel 2 data (input value)                            |
+| 0x00C  | `GPIO2_TRI` | channel 2 tristate; 1 = input                           |
+| 0x11C  | `GIER`      | global interrupt enable (bit 31)                        |
+| 0x120  | `IP_ISR`    | interrupt status, channel 2 = bit 1                     |
+| 0x128  | `IP_IER`    | interrupt enable, channel 2 = bit 1                     |
+
+Channel 2 latches an interrupt on any input change once `GIER` bit 31 and
+`IP_IER` bit 1 are set; clear it by writing the bit back to `IP_ISR`.
 
 ## Interrupts
 
@@ -51,13 +64,34 @@ axi_gpio_0/ip2intc_irpt --> axi_intc_0/intr[0]
 axi_intc_0/irq          --> PS pl_ps_irq0[0]
 ```
 
-| Source               | AXI INTC input | PS input        | GIC SPI | GIC ID | DT `interrupts` (on GIC) |
-|----------------------|----------------|-----------------|---------|--------|--------------------------|
-| `axi_intc_0/irq`     | n/a            | `pl_ps_irq0[0]` | 89      | 121    | `<0 89 4>` (level-high)  |
-| `axi_gpio_0` channel 1/2 | `intr[0]`  | via INTC        | n/a     | n/a    | `<0 ...>` on `axi_intc_0` (input 0) |
+| Source                   | AXI INTC input | PS input        | GIC SPI | GIC ID | DT `interrupts` (on GIC) |
+|--------------------------|----------------|-----------------|---------|--------|--------------------------|
+| `axi_intc_0/irq`         | n/a            | `pl_ps_irq0[0]` | 89      | 121    | `<0 89 4>` (level-high)  |
+| `axi_gpio_0` channel 2   | `intr[0]`      | via INTC        | n/a     | n/a    | `<0 2>` on `axi_intc_0` (input 0, level-high) |
 
 `pl_ps_irq0[0..7]` map to SPI 89..96 (GIC IDs 121..128) on the Zynq UltraScale+
 (UG1085, interrupt table). Unused: `pl_ps_irq0[1..7]`, `pl_ps_irq1[*]`.
+
+### AXI INTC register offsets
+
+PG099, used by the R5 firmware and by anything driving the controller directly:
+
+| Offset | Register | Access | Notes                                                  |
+|--------|----------|--------|--------------------------------------------------------|
+| 0x000  | `ISR`    | R/W    | interrupt status; bit *n* = input *n*                    |
+| 0x004  | `IPR`    | R      | `ISR & IER`                                              |
+| 0x008  | `IER`    | R/W    | per-input enable                                         |
+| 0x00C  | `IAR`    | W      | acknowledge; writing 1 clears `ISR` bit                  |
+| 0x010  | `SIE`    | W      | atomic set of `IER` bits                                 |
+| 0x014  | `CIE`    | W      | atomic clear of `IER` bits                               |
+| 0x018  | `IVR`    | R      | 1-based ordinal of the highest-priority pending input; all-ones when idle |
+| 0x01C  | `MER`    | R/W    | bit 0 = master IRQ enable, bit 1 = hardware interrupt enable (write-once) |
+| 0x020  | `IMR`    | R/W    | fast-interrupt mode; not present in this design          |
+| 0x100+ | `IVAR`   | R/W    | vector addresses; fast-interrupt only, not present       |
+
+Programming order: set `IER`, then `MER = 0x3` (`ME` + `HIE`). Because the input
+here is level-sensitive, clear the source (`IP_ISR` of the GPIO) **before**
+acknowledging in `IAR`, or the input re-latches immediately.
 
 ### APU vs RPU ownership
 
@@ -76,7 +110,8 @@ onto `axi_gpio_0` is possible later and would use the RPU path above.
 ## Device-tree overlay sketch (for the APU case)
 
 Not generated or tested. The authoritative overlay should come from the XSA via
-the SDT / `lopper` flow in meta-zion; this is a cross-check.
+the SDT / `lopper` flow in meta-zion; this is a cross-check only, and `lopper`
+output should win whenever the two disagree.
 
 ```dts
 /dts-v1/;
@@ -87,45 +122,52 @@ the SDT / `lopper` flow in meta-zion; this is a cross-check.
 };
 
 &amba {
-    axi_intc_0: interrupt-controller@a0010000 {
-        compatible = "xlnx,xps-intc-1.00.a";
+    axi_intc_0: interrupt-controller@a0030000 {
+        compatible = "xlnx,axi-intc-4.1", "xlnx,xps-intc-1.00.a";
         reg = <0x0 0xa0030000 0x0 0x10000>;
         interrupt-controller;
         #interrupt-cells = <2>;
         xlnx,num-intr-inputs = <1>;
-        xlnx,kind-of-intr = <0x0>;
+        xlnx,kind-of-intr = <0x0>;      /* bit n = 0 -> input n is level-sensitive */
         interrupt-parent = <&gic>;
         interrupts = <0 89 4>;
+        interrupt-names = "irq";
+        clocks = <&zynqmp_clk 71>;       /* PL0_REF */
     };
 
-    axi_gpio_0: gpio@a0000000 {
-        compatible = "xlnx,xps-gpio-1.00.a";
+    axi_gpio_0: gpio@a0020000 {
+        compatible = "xlnx,axi-gpio-2.0", "xlnx,xps-gpio-1.00.a";
         reg = <0x0 0xa0020000 0x0 0x10000>;
         gpio-controller;
         #gpio-cells = <2>;
-        xlnx,is-dual = <1>;
-        xlnx,gpio-width = <4>;
-        xlnx,all-outputs = <1>;
-        xlnx,gpio2-width = <4>;
-        xlnx,all-inputs-2 = <1>;
         interrupt-controller;
         #interrupt-cells = <2>;
         interrupt-parent = <&axi_intc_0>;
         interrupts = <0 2>;
-        clocks = <&zynqmp_clk 71>;
+        xlnx,is-dual = <1>;
+        xlnx,gpio-width = <4>;
+        xlnx,all-inputs = <0>;
+        xlnx,all-outputs = <1>;
+        xlnx,gpio2-width = <4>;
+        xlnx,all-inputs-2 = <1>;
+        xlnx,all-outputs-2 = <0>;
+        xlnx,interrupt-present = <1>;
+        clocks = <&zynqmp_clk 71>;       /* PL0_REF */
     };
 };
 ```
 
-TBD: the trigger cell of `interrupts = <0 2>` on `axi_intc_0` copies what AMD's
-generated `pl.dtsi` files usually show; confirm it against the SDT output, since
-the GPIO interrupt is level-high. `&zynqmp_clk 71` is `PL0_REF` on ZynqMP. `zion-fpga-loader` in meta-zion loads
-`/lib/firmware/zion.bit.bin` plus `/lib/firmware/zion.dtbo` with `fpgautil`.
+TBD: the `interrupts = <0 2>` cells on `axi_intc_0` copy what AMD's generated
+`pl.dtsi` shows for a level-high GPIO input (input index 0, trigger 2); confirm
+against the SDT output. `&zynqmp_clk 71` is `PL0_REF` on ZynqMP.
+`zion-fpga-loader` in meta-zion loads `/lib/firmware/zion.bit.bin` plus
+`/lib/firmware/zion.dtbo` with `fpgautil`.
 
 ## For Zion-HAL
 
 Zion-HAL's PS-PL backend opens UIO devices (`/dev/uio0`, `/dev/uio1` in
 `platform_zynq.h`) and expects a "ZION" magic register block. This reference
 design has **no** such register block yet; it only provides the standard AXI
-GPIO and INTC. Use the Linux `gpio-xilinx` driver (`/dev/gpiochipN`, label
-`a0000000.gpio`) or bind `axi_gpio_0` to `uio_pdrv_genirq` instead.
+GPIO and INTC, which is why `0xA000_0000`/`0xA001_0000` are left free for it.
+Until that block exists, use the Linux `gpio-xilinx` driver (`/dev/gpiochipN`,
+label `a0020000.gpio`) or bind `axi_gpio_0` to `uio_pdrv_genirq` instead.
