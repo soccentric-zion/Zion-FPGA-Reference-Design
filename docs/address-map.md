@@ -12,8 +12,21 @@ whose window starts at `0xA000_0000`.
 
 | Peripheral   | IP                | Base          | Size   | Linux compatible               |
 |--------------|-------------------|---------------|--------|--------------------------------|
-| `axi_gpio_0` | AXI GPIO 2.0      | `0xA000_0000` | 64 KiB | `xlnx,xps-gpio-1.00.a`         |
-| `axi_intc_0` | AXI INTC 4.1      | `0xA001_0000` | 64 KiB | `xlnx,xps-intc-1.00.a`         |
+| `axi_gpio_0` | AXI GPIO 2.0      | `0xA002_0000` | 64 KiB | `xlnx,xps-gpio-1.00.a`         |
+| `axi_intc_0` | AXI INTC 4.1      | `0xA003_0000` | 64 KiB | `xlnx,xps-intc-1.00.a`         |
+
+Reserved, not implemented yet:
+
+| Window        | Reserved for                                            |
+|---------------|---------------------------------------------------------|
+| `0xA000_0000` | Zion "ZION" AXI register block, control window (Zion-HAL `platform_zynq.h`) |
+| `0xA001_0000` | Matching DMA window                                     |
+
+`0xA000_0000`/`0xA001_0000` are deliberately kept free instead of holding the
+reference peripherals: they are the most common PL base addresses in AMD's Kria
+examples, and Zion-HAL still probes the Kria node names `a0000000.csi` and
+`a0010000.audio`. Putting the GPIO/INTC there would risk overlapping nodes that
+the base device tree may already declare.
 
 Both the APU (Cortex-A53) and the RPU (Cortex-R5F) can reach these addresses
 through the PS interconnect. The RPU's lower-latency path to the PL is
@@ -76,7 +89,7 @@ the SDT / `lopper` flow in meta-zion; this is a cross-check.
 &amba {
     axi_intc_0: interrupt-controller@a0010000 {
         compatible = "xlnx,xps-intc-1.00.a";
-        reg = <0x0 0xa0010000 0x0 0x10000>;
+        reg = <0x0 0xa0030000 0x0 0x10000>;
         interrupt-controller;
         #interrupt-cells = <2>;
         xlnx,num-intr-inputs = <1>;
@@ -87,7 +100,7 @@ the SDT / `lopper` flow in meta-zion; this is a cross-check.
 
     axi_gpio_0: gpio@a0000000 {
         compatible = "xlnx,xps-gpio-1.00.a";
-        reg = <0x0 0xa0000000 0x0 0x10000>;
+        reg = <0x0 0xa0020000 0x0 0x10000>;
         gpio-controller;
         #gpio-cells = <2>;
         xlnx,is-dual = <1>;

@@ -19,8 +19,15 @@
 #   zion_gpio_sync_0    rtl/zion_gpio_sync.v, 2-FF sync of the async PMOD inputs
 #
 # Address map (see docs/address-map.md, keep both in sync):
-#   axi_gpio_0   0xA000_0000  64 KiB
-#   axi_intc_0   0xA001_0000  64 KiB
+#   0xA000_0000  reserved for the future Zion "ZION" AXI register block
+#                (Zion-HAL platform_zynq.h: the control window)
+#   0xA001_0000  reserved for the matching DMA window
+#   axi_gpio_0   0xA002_0000  64 KiB
+#   axi_intc_0   0xA003_0000  64 KiB
+# The reference peripherals are kept off 0xA000_0000/0xA001_0000 because those
+# are the most frequently used PL base addresses in AMD's Kria examples (and
+# Zion-HAL hardcodes a0000000.csi / a0010000.audio node names), so reusing them
+# risks overlapping nodes already present in the base device tree.
 #
 # Interrupt routing (see docs/address-map.md):
 #   axi_gpio_0/ip2intc_irpt -> axi_intc_0/intr[0]
@@ -142,9 +149,9 @@ proc create_zion_bd {} {
 
     # ---- Address map --------------------------------------------------------
     set space [get_bd_addr_spaces zynq_ultra_ps_e_0/Data]
-    assign_bd_address -offset 0xA0000000 -range 64K -target_address_space $space \
+    assign_bd_address -offset 0xA0020000 -range 64K -target_address_space $space \
         [get_bd_addr_segs axi_gpio_0/S_AXI/Reg] -force
-    assign_bd_address -offset 0xA0010000 -range 64K -target_address_space $space \
+    assign_bd_address -offset 0xA0030000 -range 64K -target_address_space $space \
         [get_bd_addr_segs axi_intc_0/S_AXI/Reg] -force
 
     # ---- Validate -----------------------------------------------------------
