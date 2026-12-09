@@ -20,7 +20,7 @@ Zion-FPGA-Reference-Design holds the programmable-logic (PL) reference design fo
 | 10 | Tagged releases with `.bit` + `.bit.bin` + `.xsa` per board | Not done yet | None | [ ] First release |
 | 11 | meta-zion recipe that fetches release outputs | Not done yet | None | [ ] Recipe added in meta-zion |
 | 12 | Zion-HAL "ZION" AXI register block (`platform_zynq.h` contract) | Not done yet | None | [ ] Future custom IP |
-| 13 | Testbench / simulation | Not done yet | None | [ ] Deferred until the ZION register block exists |
+| 13 | Self-checking testbench for the input synchronizer (`make sim`) | Written, not yet run (no simulator in CI) | `tb/zion_gpio_sync_tb.v` | [ ] `make sim` passes under 2025.2 |
 
 ## Boards
 
@@ -40,6 +40,7 @@ Vivado **2025.2**, and only that version. It matches the AMD `rel-v2025.2` layer
 ```sh
 make help                      # list targets
 make build                     # CI entry point: prints a message, builds nothing
+make sim                       # run tb/zion_gpio_sync_tb.v in XSim (needs Vivado)
 make lint                      # static checks on the Tcl/XDC and herdr.sh (no Vivado needed)
 make project   BOARD=kr260     # create build/kr260/project/zion_kr260.xpr
 make bitstream BOARD=kv260     # project + build -> build/kv260/zion_kv260.{bit,bit.bin,xsa}
@@ -73,4 +74,4 @@ meta-zion already has `zion-fpga-loader`. At boot it loads `/lib/firmware/zion.b
 - The interrupt reaches both the APU and RPU GICs. The software side must make sure only one of them enables it (see [docs/address-map.md](docs/address-map.md)).
 - Only `M_AXI_HPM0_FPD` is used. There is no HPM0_LPD path for low-latency RPU access, no DMA, and no PL-to-PS data path.
 - The design does not yet provide the "ZION" AXI register block that Zion-HAL's PS-PL backend expects, so `0xA000_0000`/`0xA001_0000` are reserved and unused.
-- No simulation or testbench; `rtl/zion_gpio_sync.v` is verified by inspection only.
+- The synchronizer testbench (`make sim`) has not been run yet; nothing else in the design has a testbench, because a PS + soft-IP block design has nothing to simulate without the PS models.

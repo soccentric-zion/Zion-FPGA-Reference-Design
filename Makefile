@@ -7,6 +7,7 @@
 #   make project   BOARD=kr260        create build/kr260/project/zion_kr260.xpr
 #   make bitstream BOARD=kv260        project + synth/impl -> build/kv260/zion_kv260.{bit,bit.bin,xsa}
 #   make bitstream                    both boards
+#   make sim                          run the synchronizer testbench in XSim
 #   make lint                         static checks that work without Vivado
 
 BOARDS          := kr260 kv260
@@ -18,7 +19,7 @@ VIVADO_BATCH    := $(VIVADO) -mode batch -nojournal -nolog -notrace
 FORCE           ?= 0
 LINT_SOURCES    := $(wildcard scripts/*.tcl bd/*.tcl constraints/*.xdc)
 
-.PHONY: all build project bitstream lint check-vivado check-board clean help
+.PHONY: all build project bitstream sim lint check-vivado check-board clean help
 
 .DEFAULT_GOAL := help
 
@@ -65,6 +66,11 @@ bitstream: project
 		$(VIVADO_BATCH) -source scripts/build.tcl -tclargs $$b $(JOBS) || exit 1; \
 	done
 
+# Testbench for the input synchronizer (needs Vivado's XSim, so it runs locally).
+sim: check-vivado
+	@echo "==> simulation (tb/zion_gpio_sync_tb.v)"
+	@$(VIVADO_BATCH) -source scripts/sim.tcl || exit 1
+
 # Static checks that do not need Vivado: this is what CI can actually run.
 lint:
 	@echo "==> tcl/xdc syntax (scripts/lint.tcl)"
@@ -85,6 +91,7 @@ help:
 	@echo "  make build                          Print a message (no Vivado in CI; build locally)"
 	@echo "  make project   [BOARD=kr260|kv260]  Create the Vivado project(s) (default: both)"
 	@echo "  make bitstream [BOARD=kr260|kv260]  Build .bit + .bit.bin + .xsa into build/<board>/ (default: both)"
+	@echo "  make sim                            Run the synchronizer testbench (needs Vivado XSim)"
 	@echo "  make lint                           Static checks on the Tcl/XDC and herdr.sh (no Vivado)"
 	@echo "  make clean                          Remove build/ and Vivado scratch files"
 	@echo "  make help                           Show this help"
