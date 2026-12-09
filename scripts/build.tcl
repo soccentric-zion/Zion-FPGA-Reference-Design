@@ -27,14 +27,12 @@ if {[llength $argv] == 2} {
     }
 }
 
-set have_version [version -short]
-if {$have_version ne $required_version} {
-    puts stderr "ERROR: Vivado $required_version required, found $have_version"
-    exit 1
-}
-
 set script_dir [file dirname [file normalize [info script]]]
 set repo_root  [file dirname $script_dir]
+
+source [file join $script_dir vivado_common.tcl]
+vz_require_version $required_version
+
 set build_dir  [file join $repo_root build $board]
 set proj_name  "zion_${board}"
 set xpr        [file join $build_dir project ${proj_name}.xpr]

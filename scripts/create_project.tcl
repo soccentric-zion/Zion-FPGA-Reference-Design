@@ -38,13 +38,6 @@ switch -- $board {
     }
 }
 
-# ---- Tool version -------------------------------------------------------------
-set have_version [version -short]
-if {$have_version ne $required_version} {
-    puts stderr "ERROR: Vivado $required_version required, found $have_version"
-    exit 1
-}
-
 # ---- Paths --------------------------------------------------------------------
 set script_dir  [file dirname [file normalize [info script]]]
 set repo_root   [file dirname $script_dir]
@@ -53,6 +46,10 @@ set proj_dir    [file join $build_dir project]
 set proj_name   "zion_${board}"
 
 file mkdir $build_dir
+
+# ---- Tool version -------------------------------------------------------------
+source [file join $script_dir vivado_common.tcl]
+vz_require_version $required_version
 
 # ---- Board parts --------------------------------------------------------------
 # The K26 SOM and carrier board files ship with Vivado (or via the Xilinx
