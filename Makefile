@@ -5,8 +5,9 @@
 #
 # Local use (needs Vivado 2025.2 on PATH; no sudo anywhere):
 #   make project   BOARD=kr260        create build/kr260/project/zion_kr260.xpr
-#   make bitstream BOARD=kv260        project + synth/impl -> build/kv260/zion_kv260.{bit,xsa}
+#   make bitstream BOARD=kv260        project + synth/impl -> build/kv260/zion_kv260.{bit,bit.bin,xsa}
 #   make bitstream                    both boards
+#   make lint                         static checks that work without Vivado
 
 BOARDS          := kr260 kv260
 BOARD           ?= $(BOARDS)
@@ -14,8 +15,10 @@ JOBS            ?= 4
 VIVADO          ?= vivado
 VIVADO_VERSION  := 2025.2
 VIVADO_BATCH    := $(VIVADO) -mode batch -nojournal -nolog -notrace
+FORCE           ?= 0
+LINT_SOURCES    := $(wildcard scripts/*.tcl bd/*.tcl constraints/*.xdc)
 
-.PHONY: all build project bitstream check-vivado check-board clean help
+.PHONY: all build project bitstream lint check-vivado check-board clean help
 
 .DEFAULT_GOAL := help
 
@@ -28,7 +31,10 @@ build:
 check-vivado:
 	@command -v $(VIVADO) >/dev/null 2>&1 || { \
 		echo "ERROR: '$(VIVADO)' not found on PATH (need Vivado $(VIVADO_VERSION))"; exit 1; }
-	@have=$$($(VIVADO) -version | head -n 1 | awk '{print $$2}'); \
+	@have=$$($(VIVADO) -version 2>&1 | sed -n 's/^Vivado \(v[0-9][0-9.]*\).*/\1/p' | head -n 1); \
+	if [ -z "$$have" ]; then \
+		echo "ERROR: could not parse '$(VIVADO) -version' (need Vivado $(VIVADO_VERSION))"; exit 1; \
+	fi; \
 	if [ "$$have" != "v$(VIVADO_VERSION)" ]; then \
 		echo "ERROR: Vivado $(VIVADO_VERSION) required, found $$have"; exit 1; \
 	fi
@@ -40,8 +46,15 @@ check-board:
 		esac; \
 	done
 
+# Creating a project with -force throws away the existing one, and with it any
+# synth/impl result, so an existing project is reused unless FORCE=1.
 project: check-board check-vivado
 	@for b in $(BOARD); do \
+		xpr=build/$$b/project/zion_$$b.xpr; \
+		if [ -f "$$xpr" ] && [ "$(FORCE)" != "1" ]; then \
+			echo "==> project $$b: reusing $$xpr (FORCE=1 to recreate)"; \
+			continue; \
+		fi; \
 		echo "==> project $$b"; \
 		$(VIVADO_BATCH) -source scripts/create_project.tcl -tclargs $$b || exit 1; \
 	done
@@ -52,6 +65,17 @@ bitstream: project
 		$(VIVADO_BATCH) -source scripts/build.tcl -tclargs $$b $(JOBS) || exit 1; \
 	done
 
+# Static checks that do not need Vivado: this is what CI can actually run.
+lint:
+	@echo "==> tcl/xdc syntax (scripts/lint.tcl)"
+	@tclsh scripts/lint.tcl $(LINT_SOURCES)
+	@if command -v shellcheck >/dev/null 2>&1; then \
+		echo "==> shellcheck herdr.sh"; \
+		shellcheck -S warning herdr.sh; \
+	else \
+		echo "==> shellcheck not installed, skipping herdr.sh"; \
+	fi
+
 clean:
 	rm -rf ./build ./.Xil
 	rm -f ./*.jou ./*.log ./*.str ./vivado_pid*.zip
@@ -60,8 +84,10 @@ help:
 	@echo "Zion-FPGA-Reference-Design — available targets:"
 	@echo "  make build                          Print a message (no Vivado in CI; build locally)"
 	@echo "  make project   [BOARD=kr260|kv260]  Create the Vivado project(s) (default: both)"
-	@echo "  make bitstream [BOARD=kr260|kv260]  Build .bit + .xsa into build/<board>/ (default: both)"
+	@echo "  make bitstream [BOARD=kr260|kv260]  Build .bit + .bit.bin + .xsa into build/<board>/ (default: both)"
+	@echo "  make lint                           Static checks on the Tcl/XDC and herdr.sh (no Vivado)"
 	@echo "  make clean                          Remove build/ and Vivado scratch files"
 	@echo "  make help                           Show this help"
 	@echo ""
-	@echo "Local targets need Vivado $(VIVADO_VERSION) on PATH. Optional: JOBS=$(JOBS), VIVADO=<path>."
+	@echo "Local targets need Vivado $(VIVADO_VERSION) on PATH. Optional: JOBS=$(JOBS), VIVADO=<path>,"
+	@echo "FORCE=1 (recreate an existing project instead of reusing it)."
