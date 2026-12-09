@@ -33,6 +33,10 @@
 # zynq_ultra_ps_e v3.x IP; re-check them if Vivado reports unknown CONFIG.*.
 
 proc create_zion_bd {} {
+    if {![llength [info procs vz_error_count]]} {
+        error "zion_bd.tcl needs scripts/vivado_common.tcl to be sourced first"
+    }
+
     set design_name zion_bd
     create_bd_design $design_name
     current_bd_design $design_name
@@ -129,12 +133,25 @@ proc create_zion_bd {} {
     assign_bd_address -offset 0xA0010000 -range 64K -target_address_space $space \
         [get_bd_addr_segs axi_intc_0/S_AXI/Reg] -force
 
-    validate_bd_design
+    # ---- Validate -----------------------------------------------------------
+    # validate_bd_design reports problems as messages instead of failing, so
+    # gate on the ERROR counter rather than assuming it worked.
+    set err_before [vz_error_count]
+    if {[catch {validate_bd_design} err]} {
+        error "validate_bd_design failed: $err"
+    }
+    vz_assert_no_new_errors $err_before "validate_bd_design"
+
     save_bd_design
 
+    # ---- Outputs ------------------------------------------------------------
     set bd_file [get_files ${design_name}.bd]
-    generate_target all $bd_file
-    set wrapper [make_wrapper -files $bd_file -top]
+    if {[catch {generate_target all $bd_file} err]} {
+        error "generate_target failed for $bd_file: $err"
+    }
+    if {[catch {make_wrapper -files $bd_file -top} wrapper] || $wrapper eq ""} {
+        error "make_wrapper failed for $bd_file: $wrapper"
+    }
     add_files -norecurse $wrapper
     set_property top ${design_name}_wrapper [current_fileset]
     update_compile_order -fileset sources_1
