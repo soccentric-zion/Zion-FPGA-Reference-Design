@@ -138,8 +138,12 @@ source [file join $repo_root bd zion_bd.tcl]
 create_zion_bd
 
 # ---- Constraints --------------------------------------------------------------
-set xdc [file join $repo_root constraints ${board}.xdc]
-add_files -fileset constrs_1 -norecurse $xdc
+# Shared PMOD constraints first, then the board file, which may override any
+# assignment from the shared file (Vivado keeps the last value set).
+set xdc_common [file join $repo_root constraints pmod_common.xdc]
+set xdc_board  [file join $repo_root constraints ${board}.xdc]
+add_files -fileset constrs_1 -norecurse $xdc_common
+add_files -fileset constrs_1 -norecurse $xdc_board
 
 puts "INFO: project created: [file join $proj_dir ${proj_name}.xpr]"
 close_project
