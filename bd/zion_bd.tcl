@@ -15,7 +15,7 @@
 #                         ch2: 4-bit input   <- gpio_in[3:0]
 #                         interrupt enabled
 #   axi_intc_0          AXI Interrupt Controller, level-sensitive output
-#   xlconcat_irq        collects PL interrupt sources into axi_intc_0/intr
+#   xlconst_gpio_zero   ties the unused gpio_io_i of the output-only ch1
 #
 # Address map (see docs/address-map.md, keep both in sync):
 #   axi_gpio_0   0xA000_0000  64 KiB
@@ -86,8 +86,10 @@ proc create_zion_bd {} {
         CONFIG.C_IRQ_IS_LEVEL {1} \
     ] $intc
 
-    set concat [create_bd_cell -type ip -vlnv xilinx.com:ip:xlconcat xlconcat_irq]
-    set_property CONFIG.NUM_PORTS {1} $concat
+    # Channel 1 is output-only, so its input port is unused; tie it off to keep
+    # the design-rule checker quiet.
+    set gpio_zero [create_bd_cell -type ip -vlnv xilinx.com:ip:xlconstant xlconst_gpio_zero]
+    set_property -dict [list CONFIG.CONST_WIDTH {4} CONFIG.CONST_VAL {0}] $gpio_zero
 
     # ---- External ports -----------------------------------------------------
     set gpio_out [create_bd_port -dir O -from 3 -to 0 gpio_out]
@@ -119,11 +121,13 @@ proc create_zion_bd {} {
 
     # ---- GPIO pins ----------------------------------------------------------
     connect_bd_net [get_bd_pins axi_gpio_0/gpio_io_o]  $gpio_out
+    connect_bd_net [get_bd_pins axi_gpio_0/gpio_io_i]  [get_bd_pins xlconst_gpio_zero/dout]
     connect_bd_net [get_bd_pins axi_gpio_0/gpio2_io_i] $gpio_in
 
     # ---- Interrupts ---------------------------------------------------------
-    connect_bd_net [get_bd_pins axi_gpio_0/ip2intc_irpt] [get_bd_pins xlconcat_irq/In0]
-    connect_bd_net [get_bd_pins xlconcat_irq/dout] [get_bd_pins axi_intc_0/intr]
+    # One interrupt source, so it drives the controller input directly (a
+    # single-input xlconcat was just an extra cell).
+    connect_bd_net [get_bd_pins axi_gpio_0/ip2intc_irpt] [get_bd_pins axi_intc_0/intr]
     connect_bd_net [get_bd_pins axi_intc_0/irq] [get_bd_pins zynq_ultra_ps_e_0/pl_ps_irq0]
 
     # ---- Address map --------------------------------------------------------
