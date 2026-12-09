@@ -20,13 +20,17 @@ if {[llength $argv] != 1} {
 set board [string tolower [lindex $argv 0]]
 switch -- $board {
     kr260 {
-        set carrier    "kr260_carrier"
+        set carrier      "kr260_carrier"
+        # Carrier-aware Kria SOM board part first; the generic production K26
+        # SOM part is the fallback (it carries no carrier PS presets).
+        set som_patterns {*:kr260_som:* *:k26c:*}
         # KR260 uses both SOM240 connectors.
-        set connectors {som240_1_connector som240_2_connector}
+        set connectors   {som240_1_connector som240_2_connector}
     }
     kv260 {
-        set carrier    "kv260_carrier"
-        set connectors {som240_1_connector}
+        set carrier      "kv260_carrier"
+        set som_patterns {*:kv260_som:* *:k26c:*}
+        set connectors   {som240_1_connector}
     }
     default {
         puts stderr "ERROR: unknown board '$board' (expected kr260 or kv260)"
@@ -52,19 +56,52 @@ file mkdir $build_dir
 
 # ---- Board parts --------------------------------------------------------------
 # The K26 SOM and carrier board files ship with Vivado (or via the Xilinx
-# board store). Pick the latest installed revision rather than pinning one.
-proc latest_board_part {pattern} {
-    set parts [get_board_parts -quiet -latest_file_version $pattern]
-    if {[llength $parts] == 0} {
-        puts stderr "ERROR: no board part matching '$pattern' is installed."
-        puts stderr "       Install the Kria K26 / carrier board files (Vivado board store)."
-        exit 1
+# board store). Board parts are named vendor:name:part0:version and several
+# revisions may be installed, so pick the newest rather than pinning one.
+
+# Numeric-sortable key for a board-file version such as "1.10".
+proc board_version_key {ver} {
+    set key 0
+    foreach c [split $ver "."] {
+        if {![string is integer -strict $c]} { return -1 }
+        set key [expr {$key * 1000 + $c}]
     }
-    return [lindex [lsort -dictionary $parts] end]
+    return $key
 }
 
-set som_part     [latest_board_part "*:k26c:*"]
-set carrier_part [latest_board_part "*:${carrier}:*"]
+# Newest installed board part matching $pattern, or "" when none matches.
+proc newest_board_part {pattern} {
+    set parts [get_board_parts -quiet -latest_file_version $pattern]
+    set best     ""
+    set best_key -2
+    foreach part $parts {
+        set fields [split $part ":"]
+        if {[llength $fields] != 4} { continue }
+        set key [board_version_key [lindex $fields 3]]
+        if {$key > $best_key} {
+            set best     $part
+            set best_key $key
+        }
+    }
+    return $best
+}
+
+set som_part ""
+foreach pattern $som_patterns {
+    set som_part [newest_board_part $pattern]
+    if {$som_part ne ""} { break }
+}
+if {$som_part eq ""} {
+    puts stderr "ERROR: no SOM board part matching '$som_patterns' is installed."
+    puts stderr "       Install the Kria K26 SOM / carrier board files (Vivado board store)."
+    exit 1
+}
+
+set carrier_part [newest_board_part "*:${carrier}:*"]
+if {$carrier_part eq ""} {
+    puts stderr "ERROR: no carrier board part matching '*:${carrier}:*' is installed."
+    exit 1
+}
 
 # carrier_part looks like vendor:name:part0:version; connections reuse
 # vendor, name and version with the connector name in place of part0.
@@ -78,6 +115,17 @@ puts "INFO: board=$board part=$part"
 puts "INFO: SOM board part     = $som_part"
 puts "INFO: carrier board part = $carrier_part"
 puts "INFO: board connections  = $board_connections"
+
+# The generic production K26 SOM part (k26c) carries the SOM MIO/DDR/clocks
+# preset only; the carrier-dependent PS peripherals come from the carrier file
+# and from the carrier-aware Kria SOM part (kv260_som / kr260_som). Falling
+# back to k26c still builds, but the exported XSA then describes fewer PS
+# peripherals than the BSP device tree enables.
+if {[lindex [split $som_part ":"] 1] eq "k26c"} {
+    puts "WARNING: falling back to the generic K26 SOM board part '$som_part'."
+    puts "WARNING: carrier-specific PS presets (USB, GEM, SD, DP, I2C) are NOT applied;"
+    puts "WARNING: install the Kria ${board}_som board files for a BSP-matching XSA."
+}
 
 # ---- Project ------------------------------------------------------------------
 create_project -force $proj_name $proj_dir -part $part
