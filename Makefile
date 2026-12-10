@@ -83,8 +83,11 @@ lint:
 	fi
 
 clean:
-	rm -rf ./build ./.Xil
-	rm -f ./*.jou ./*.log ./*.str ./vivado_pid*.zip
+	rm -rf ./build ./.Xil ./.vscode ./.idea
+	rm -f ./*.jou ./*.log ./*.str ./*.rpt ./vivado_pid*.zip \
+	  ./*.bit ./*.bit.bin ./*.xsa ./*.hwh ./*.dcp \
+	  ./webtalk* ./usage_statistics_webtalk.* ./vivado*.bak
+	rm -rf ./*.cache ./*.hw ./*.ip_user_files ./*.runs ./*.sim ./*.gen ./*.srcs
 
 help:
 	@echo "Zion-FPGA-Reference-Design — available targets:"
