@@ -291,3 +291,26 @@ not block anything here, but they are what keeps the pieces consistent:
 - `board_version_key` exercised under `tclsh` (`1.9 < 1.10`).
 - Not verified: anything that needs Vivado (`make project`, `make bitstream`,
   `make sim`) — no Vivado or HDL simulator is installed in this environment.
+
+---
+
+## Follow-up fixes (second review pass)
+
+A second review pass over the fixed tree found three items the close-out above
+did not cover; each is fixed in its own commit:
+
+1. **`PULLDOWN TRUE` is not a valid XDC property** (`constraints/pmod_common.xdc`) —
+   fixed (968f083): the property is `PULLTYPE` (PULLUP/PULLDOWN/KEEP/NONE);
+   as written the input pulls were never applied.
+2. **KV260 carrier board-part name** (`scripts/create_project.tcl`) — fixed
+   (cc4a405): the board store does not publish `kv260_carrier`; the carrier
+   appears as `kv260` / `kv260_som`. The look-up now tries candidate names in
+   order and derives the connection strings from the installed part.
+3. **Incomplete `make clean`** (`Makefile`) — fixed (5f7e1ae): clean now
+   removes every scratch category `.gitignore` anticipates outside `build/`
+   (`.rpt`, bit/bit.bin/xsa/hwh/dcp, webtalk, `*.cache`/`*.runs`/... dirs).
+
+Still open (needs Vivado/hardware, cannot be fixed from here): first real
+`make project` / `make bitstream` / `make sim` run, KR260 PMOD pin verification,
+physical PMOD header order, KV260 connector list completeness, and the
+cross-repo follow-ups listed above.
