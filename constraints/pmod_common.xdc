@@ -48,8 +48,10 @@ set_property IOSTANDARD LVCMOS33 [get_ports {gpio_out[*]}]
 set_property IOSTANDARD LVCMOS33 [get_ports {gpio_in[*]}]
 set_property DRIVE 4 [get_ports {gpio_out[*]}]
 set_property SLEW SLOW [get_ports {gpio_out[*]}]
-# Keep unconnected inputs at a defined level.
-set_property PULLDOWN TRUE [get_ports {gpio_in[*]}]
+# Keep unconnected inputs at a defined level. The property is PULLTYPE
+# (values PULLUP/PULLDOWN/KEEP/NONE); "PULLDOWN TRUE" is not a valid Vivado
+# property and would silently leave the inputs floating.
+set_property PULLTYPE PULLDOWN [get_ports {gpio_in[*]}]
 
 # ---- Timing -------------------------------------------------------------------
 # GPIO is slow, asynchronous I/O sampled by the AXI GPIO; no I/O timing
