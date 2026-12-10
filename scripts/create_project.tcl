@@ -20,7 +20,9 @@ if {[llength $argv] != 1} {
 set board [string tolower [lindex $argv 0]]
 switch -- $board {
     kr260 {
-        set carrier      "kr260_carrier"
+        # Carrier board part name(s) to look for, most specific first. The KR260
+        # carrier part is published as "kr260_carrier".
+        set carrier_candidates {kr260_carrier}
         # Carrier-aware Kria SOM board part first; the generic production K26
         # SOM part is the fallback (it carries no carrier PS presets).
         set som_patterns {*:kr260_som:* *:k26c:*}
@@ -28,7 +30,11 @@ switch -- $board {
         set connectors   {som240_1_connector som240_2_connector}
     }
     kv260 {
-        set carrier      "kv260_carrier"
+        # The KV260 carrier is NOT published as "kv260_carrier"; depending on
+        # the board-file generation it appears as "kv260" or "kv260_som".
+        # Try the candidates in order and derive the connection strings from
+        # whichever part is actually installed.
+        set carrier_candidates {kv260 kv260_som kv260_carrier}
         set som_patterns {*:kv260_som:* *:k26c:*}
         set connectors   {som240_1_connector}
     }
@@ -94,9 +100,14 @@ if {$som_part eq ""} {
     exit 1
 }
 
-set carrier_part [newest_board_part "*:${carrier}:*"]
+set carrier_part ""
+foreach carrier_name $carrier_candidates {
+    set carrier_part [newest_board_part "*:${carrier_name}:*"]
+    if {$carrier_part ne ""} { break }
+}
 if {$carrier_part eq ""} {
-    puts stderr "ERROR: no carrier board part matching '*:${carrier}:*' is installed."
+    puts stderr "ERROR: no carrier board part matching [list $carrier_candidates] is installed."
+    puts stderr "       Install the Kria ${board} carrier board files (Vivado board store)."
     exit 1
 }
 
