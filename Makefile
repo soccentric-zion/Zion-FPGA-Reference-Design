@@ -36,7 +36,9 @@ check-vivado:
 	if [ -z "$$have" ]; then \
 		echo "ERROR: could not parse '$(VIVADO) -version' (need Vivado $(VIVADO_VERSION))"; exit 1; \
 	fi; \
-	if [ "$$have" != "v$(VIVADO_VERSION)" ]; then \
+	if [ "$(VIVADO_VERSION_OVERRIDE)" = "1" ]; then \
+		echo "WARNING: VIVADO_VERSION_OVERRIDE=1 — using $$have instead of v$(VIVADO_VERSION); testing artifacts only."; \
+	elif [ "$$have" != "v$(VIVADO_VERSION)" ]; then \
 		echo "ERROR: Vivado $(VIVADO_VERSION) required, found $$have"; exit 1; \
 	fi
 

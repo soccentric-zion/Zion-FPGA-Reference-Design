@@ -13,11 +13,18 @@ proc vz_die {msg} {
 # Fail unless the running Vivado is exactly $required (e.g. "2025.2").
 # The version is pinned because the XSA has to line up with meta-zion's
 # AMD rel-v2025.2 layers and with Vivado's board/IP revisions.
+# Opt-out for testing only: set VIVADO_VERSION_OVERRIDE=1 in the environment
+# to accept any version (loudly warned about; artifacts must not ship).
 proc vz_require_version {required} {
     if {[catch {version -short} have]} {
         vz_die "cannot query the Vivado version (not running under Vivado?): $have"
     }
     if {$have ne $required} {
+        if {[info exists env(VIVADO_VERSION_OVERRIDE)] && $env(VIVADO_VERSION_OVERRIDE) eq "1"} {
+            puts "WARNING: VIVADO_VERSION_OVERRIDE=1 — proceeding with Vivado $have (expected $required)."
+            puts "WARNING: the XSA will NOT match meta-zion's rel-v2025.2 layers; testing artifacts only."
+            return $have
+        }
         vz_die "Vivado $required required, found $have"
     }
     return $have
