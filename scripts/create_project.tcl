@@ -20,9 +20,11 @@ if {[llength $argv] != 1} {
 set board [string tolower [lindex $argv 0]]
 switch -- $board {
     kr260 {
-        # Carrier board part name(s) to look for, most specific first. The KR260
-        # carrier part is published as "kr260_carrier".
-        set carrier_candidates {kr260_carrier}
+        # Carrier board part name(s) to look for, most specific first. The
+        # KR260 carrier connections are published as "kr260_carrier" in some
+        # board-file generations; the 2024.1 board store only ships
+        # "kr260_som", which carries the som240 connectors as well.
+        set carrier_candidates {kr260_carrier kr260_som}
         # Carrier-aware Kria SOM board part first; the generic production K26
         # SOM part is the fallback (it carries no carrier PS presets).
         set som_patterns {*:kr260_som:* *:k26c:*}
