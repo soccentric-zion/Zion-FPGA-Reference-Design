@@ -144,14 +144,16 @@ set_property board_connections $board_connections [current_project]
 set_property target_language Verilog [current_project]
 
 # ---- RTL ---------------------------------------------------------------------
-# RTL modules referenced by the block design (create_bd_cell -type module
-# -reference) have to be in the project before bd/zion_bd.tcl is sourced.
+# SystemVerilog RTL modules plus thin Verilog-2001 BD-reference wrappers
+# (Vivado IP Integrator requires .v top-level module references per UG994).
 add_files -norecurse [list \
-    [file join $repo_root rtl zion_gpio_sync.v] \
-    [file join $repo_root rtl zion_pwm.v] \
-    [file join $repo_root rtl zion_input_capture.v] \
-    [file join $repo_root rtl zion_dma_engine.v] \
-    [file join $repo_root rtl zion_pl_core.v] \
+    [file join $repo_root rtl zion_gpio_sync.sv] \
+    [file join $repo_root rtl zion_pwm.sv] \
+    [file join $repo_root rtl zion_input_capture.sv] \
+    [file join $repo_root rtl zion_dma_engine.sv] \
+    [file join $repo_root rtl zion_pl_core.sv] \
+    [file join $repo_root rtl zion_gpio_sync_bd.v] \
+    [file join $repo_root rtl zion_pl_core_bd.v] \
 ]
 update_compile_order -fileset sources_1
 

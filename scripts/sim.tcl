@@ -30,15 +30,17 @@ create_project -force zion_sim $proj_dir -part $part
 set_property target_language Verilog [current_project]
 
 add_files -fileset sources_1 -norecurse [list \
-    [file join $repo_root rtl zion_gpio_sync.v] \
-    [file join $repo_root rtl zion_pwm.v] \
-    [file join $repo_root rtl zion_input_capture.v] \
-    [file join $repo_root rtl zion_dma_engine.v] \
-    [file join $repo_root rtl zion_pl_core.v] \
+    [file join $repo_root rtl zion_gpio_sync.sv] \
+    [file join $repo_root rtl zion_pwm.sv] \
+    [file join $repo_root rtl zion_input_capture.sv] \
+    [file join $repo_root rtl zion_dma_engine.sv] \
+    [file join $repo_root rtl zion_pl_core.sv] \
+    [file join $repo_root rtl zion_gpio_sync_bd.v] \
+    [file join $repo_root rtl zion_pl_core_bd.v] \
 ]
 add_files -fileset sim_1 -norecurse [list \
-    [file join $repo_root tb zion_gpio_sync_tb.v] \
-    [file join $repo_root tb zion_pl_core_tb.v] \
+    [file join $repo_root tb zion_gpio_sync_tb.sv] \
+    [file join $repo_root tb zion_pl_core_tb.sv] \
 ]
 
 proc run_tb {proj_dir tb_name pass_marker} {

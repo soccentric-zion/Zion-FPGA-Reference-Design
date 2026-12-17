@@ -10,7 +10,7 @@
 #                       pl_ps_irq0 enabled
 #   rst_ps8_0_100M      proc_sys_reset on pl_clk0 / pl_resetn0
 #   axi_smc             AXI SmartConnect, 1 SI -> 4 MI
-#   zion_pl_core_0      rtl/zion_pl_core.v, Zion-HAL deterministic I/O core:
+#   zion_pl_core_0      rtl/zion_pl_core.sv (via zion_pl_core_bd.v):
 #                         s_axi_ctrl @ 0xA000_0000 (ZION regs, watchdog, PWM, capture, handshake)
 #                         s_axi_dma  @ 0xA001_0000 (4 KiB dual-port DMA BRAM window)
 #   axi_gpio_0          AXI GPIO, dual channel
@@ -20,7 +20,7 @@
 #   axi_intc_0          AXI Interrupt Controller, level-sensitive output
 #   xlconcat_irq        combines axi_gpio_0 (intr[0]) and zion_pl_core_0 (intr[1])
 #   xlconst_gpio_zero   ties the unused gpio_io_i of the output-only ch1
-#   zion_gpio_sync_0    rtl/zion_gpio_sync.v, 2-FF sync of the async PMOD inputs
+#   zion_gpio_sync_0    rtl/zion_gpio_sync.sv (via zion_gpio_sync_bd.v), 2-FF sync
 #
 # Address map (see docs/address-map.md, keep both in sync):
 #   zion_pl_core_0 (s_axi_ctrl)  0xA000_0000  64 KiB  (Zion-HAL /dev/uio0)
@@ -75,7 +75,9 @@ proc create_zion_bd {} {
     set_property -dict [list CONFIG.NUM_SI {1} CONFIG.NUM_MI {4}] $smc
 
     # ---- Zion Deterministic I/O Core ----------------------------------------
-    set zion_core [create_bd_cell -type module -reference zion_pl_core zion_pl_core_0]
+    # Vivado IP Integrator requires a Verilog-2001 top-level wrapper for
+    # SystemVerilog module references (UG994).
+    set zion_core [create_bd_cell -type module -reference zion_pl_core_bd zion_pl_core_0]
 
     # ---- AXI GPIO -----------------------------------------------------------
     set gpio [create_bd_cell -type ip -vlnv xilinx.com:ip:axi_gpio axi_gpio_0]
@@ -91,25 +93,20 @@ proc create_zion_bd {} {
     # ---- Input synchronizer -------------------------------------------------
     # The PMOD inputs are asynchronous to pl_clk0; retime them before the AXI
     # GPIO change-detect logic and zion_pl_core input capture see them.
-    set gpio_sync [create_bd_cell -type module -reference zion_gpio_sync zion_gpio_sync_0]
+    set gpio_sync [create_bd_cell -type module -reference zion_gpio_sync_bd zion_gpio_sync_0]
     set_property CONFIG.WIDTH {4} $gpio_sync
 
     # ---- AXI INTC + IRQ concat ----------------------------------------------
     set intc [create_bd_cell -type ip -vlnv xilinx.com:ip:axi_intc axi_intc_0]
-    # Level-sensitive single output (C_IRQ_CONNECTION 0 = single irq line,
-    # not a fast-interrupt vector bus); active-high level for the GIC.
+    # Level-sensitive single output (C_IRQ_CONNECTION 1 = Single irq line,
+    # not a Bus interface); active-high level for the GIC.
     set_property -dict [list \
-        CONFIG.C_IRQ_CONNECTION {0} \
+        CONFIG.C_IRQ_CONNECTION {1} \
         CONFIG.C_IRQ_IS_LEVEL {1} \
     ] $intc
 
     set irq_concat [create_bd_cell -type ip -vlnv xilinx.com:ip:xlconcat xlconcat_irq]
     set_property CONFIG.NUM_PORTS {2} $irq_concat
-
-    # Channel 1 is output-only, so its input port is unused; tie it off to keep
-    # the design-rule checker quiet.
-    set gpio_zero [create_bd_cell -type ip -vlnv xilinx.com:ip:xlconstant xlconst_gpio_zero]
-    set_property -dict [list CONFIG.CONST_WIDTH {4} CONFIG.CONST_VAL {0}] $gpio_zero
 
     # ---- External ports -----------------------------------------------------
     set gpio_out [create_bd_port -dir O -from 3 -to 0 gpio_out]
@@ -150,8 +147,6 @@ proc create_zion_bd {} {
     connect_bd_net [get_bd_pins axi_gpio_0/gpio_io_o] \
         [get_bd_pins zion_pl_core_0/gpio_o_i]
     connect_bd_net [get_bd_pins zion_pl_core_0/gpio_out_o] $gpio_out
-    connect_bd_net [get_bd_pins axi_gpio_0/gpio_io_i] \
-        [get_bd_pins xlconst_gpio_zero/dout]
     connect_bd_net $gpio_in [get_bd_pins zion_gpio_sync_0/async_i]
     connect_bd_net [get_bd_pins zion_gpio_sync_0/sync_o] \
         [get_bd_pins axi_gpio_0/gpio2_io_i] \

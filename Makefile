@@ -30,6 +30,7 @@ LINT_SOURCES            := $(wildcard scripts/*.tcl bd/*.tcl constraints/*.xdc)
 
 HOST_UID := $(shell id -u)
 HOST_GID := $(shell id -g)
+DOCKER_LOCALE_MOUNT := $(if $(wildcard /usr/lib/locale),-v /usr/lib/locale:/usr/lib/locale:ro,)
 
 # Inside the container, locate and source Vivado's settings64.sh when `vivado`
 # is not already on PATH, and fall back to HOME=/tmp if $HOME is not writable.
@@ -39,6 +40,7 @@ DOCKER_VIVADO_SH = \
 		. "$(VIVADO_SETTINGS)"; \
 	elif ! command -v $(VIVADO) >/dev/null 2>&1; then \
 		for s in \
+			/home/*/Vivado/*/settings64.sh \
 			/tools/Xilinx/Vivado/*/settings64.sh \
 			/opt/Xilinx/Vivado/*/settings64.sh \
 			/home/*/Xilinx/Vivado/*/settings64.sh \
@@ -58,6 +60,7 @@ VIVADO_EXEC = $(DOCKER) run --rm \
 	-u $(HOST_UID):$(HOST_GID) \
 	-e DISPLAY= \
 	-e VIVADO_VERSION_OVERRIDE=$(VIVADO_VERSION_OVERRIDE) \
+	$(DOCKER_LOCALE_MOUNT) \
 	-v "$(CURDIR):$(DOCKER_WORKDIR)" \
 	-w "$(DOCKER_WORKDIR)" \
 	$(DOCKER_EXTRA_ARGS) \
@@ -92,7 +95,7 @@ ifneq ($(USE_DOCKER),1)
 	@command -v $(VIVADO) >/dev/null 2>&1 || { \
 		echo "ERROR: '$(VIVADO)' not found on PATH (need Vivado $(VIVADO_VERSION))"; exit 1; }
 endif
-	@have=$$($(VIVADO_EXEC) -version 2>&1 | sed -n 's/^Vivado \(v[0-9][0-9.]*\).*/\1/p' | head -n 1); \
+	@have=$$($(VIVADO_EXEC) -version 2>&1 | sed -n 's/^[Vv]ivado \(v[0-9][0-9.]*\).*/\1/p' | head -n 1); \
 	if [ -z "$$have" ]; then \
 		echo "ERROR: could not parse '$(VIVADO) -version' (need Vivado $(VIVADO_VERSION))"; exit 1; \
 	fi; \
@@ -128,9 +131,9 @@ bitstream: project
 		$(VIVADO_BATCH) -source scripts/build.tcl -tclargs $$b $(JOBS) || exit 1; \
 	done
 
-# Self-checking RTL testbenches (zion_gpio_sync_tb + zion_pl_core_tb in XSim).
+# Self-checking SystemVerilog RTL testbenches (zion_gpio_sync_tb + zion_pl_core_tb in XSim).
 sim: check-vivado
-	@echo "==> simulation (tb/zion_gpio_sync_tb.v, tb/zion_pl_core_tb.v)"
+	@echo "==> simulation (tb/zion_gpio_sync_tb.sv, tb/zion_pl_core_tb.sv)"
 	@$(VIVADO_BATCH) -source scripts/sim.tcl || exit 1
 
 # Static checks that do not need Vivado: this is what CI can actually run.

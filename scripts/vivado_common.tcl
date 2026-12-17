@@ -20,7 +20,7 @@ proc vz_require_version {required} {
         vz_die "cannot query the Vivado version (not running under Vivado?): $have"
     }
     if {$have ne $required} {
-        if {[info exists env(VIVADO_VERSION_OVERRIDE)] && $env(VIVADO_VERSION_OVERRIDE) eq "1"} {
+        if {[info exists ::env(VIVADO_VERSION_OVERRIDE)] && $::env(VIVADO_VERSION_OVERRIDE) eq "1"} {
             puts "WARNING: VIVADO_VERSION_OVERRIDE=1 — proceeding with Vivado $have (expected $required)."
             puts "WARNING: the XSA will NOT match meta-zion's rel-v2025.2 layers; testing artifacts only."
             return $have

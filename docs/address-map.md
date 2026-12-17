@@ -12,8 +12,8 @@ whose window starts at `0xA000_0000`.
 
 | Peripheral                   | IP / RTL              | Base          | Size   | Linux compatible               |
 |------------------------------|-----------------------|---------------|--------|--------------------------------|
-| `zion_pl_core_0/s_axi_ctrl`  | `rtl/zion_pl_core.v`  | `0xA000_0000` | 64 KiB | `generic-uio` (`/dev/uio0`)    |
-| `zion_pl_core_0/s_axi_dma`   | `rtl/zion_pl_core.v`  | `0xA001_0000` | 64 KiB | `generic-uio` (`/dev/uio1`)    |
+| `zion_pl_core_0/s_axi_ctrl`  | `rtl/zion_pl_core.sv` | `0xA000_0000` | 64 KiB | `generic-uio` (`/dev/uio0`)    |
+| `zion_pl_core_0/s_axi_dma`   | `rtl/zion_pl_core.sv` | `0xA001_0000` | 64 KiB | `generic-uio` (`/dev/uio1`)    |
 | `axi_gpio_0`                 | AXI GPIO 2.0          | `0xA002_0000` | 64 KiB | `xlnx,xps-gpio-1.00.a`         |
 | `axi_intc_0`                 | AXI INTC 4.1          | `0xA003_0000` | 64 KiB | `xlnx,xps-intc-1.00.a`         |
 
