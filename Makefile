@@ -128,9 +128,9 @@ bitstream: project
 		$(VIVADO_BATCH) -source scripts/build.tcl -tclargs $$b $(JOBS) || exit 1; \
 	done
 
-# Testbench for the input synchronizer (needs Vivado's XSim, so it runs locally).
+# Self-checking RTL testbenches (zion_gpio_sync_tb + zion_pl_core_tb in XSim).
 sim: check-vivado
-	@echo "==> simulation (tb/zion_gpio_sync_tb.v)"
+	@echo "==> simulation (tb/zion_gpio_sync_tb.v, tb/zion_pl_core_tb.v)"
 	@$(VIVADO_BATCH) -source scripts/sim.tcl || exit 1
 
 # Static checks that do not need Vivado: this is what CI can actually run.

@@ -19,8 +19,8 @@ Zion-FPGA-Reference-Design holds the programmable-logic (PL) reference design fo
 | 9 | Asynchronous-input synchronizer on `gpio_in` | Written, not yet built | None | [ ] Confirm the interrupt latency/behaviour on hardware |
 | 10 | Tagged releases with `.bit` + `.bit.bin` + `.xsa` per board | Not done yet | None | [ ] First release |
 | 11 | meta-zion recipe that fetches release outputs | Not done yet | None | [ ] Recipe added in meta-zion |
-| 12 | Zion-HAL "ZION" AXI register block (`platform_zynq.h` contract) | Not done yet | None | [ ] Future custom IP |
-| 13 | Self-checking testbench for the input synchronizer (`make sim`) | Written, not yet run (no simulator in CI) | `tb/zion_gpio_sync_tb.v` | [ ] `make sim` passes under 2025.2 |
+| 12 | Zion-HAL "ZION" AXI deterministic I/O core (`rtl/zion_pl_core.v`: `0xA000_0000` ctrl + `0xA001_0000` 4 KiB BRAM DMA, handshake FSM, watchdog, 64-bit timestamp, 4-ch PWM, 4-ch debounced input capture) | Implemented & wired in `bd/zion_bd.tcl` | `tb/zion_pl_core_tb.v` (`make sim`) | [ ] `make sim` and `make build` |
+| 13 | Self-checking RTL testbenches (`make sim`: `zion_gpio_sync_tb` + `zion_pl_core_tb`) | Written | `tb/zion_gpio_sync_tb.v`, `tb/zion_pl_core_tb.v` | [ ] `make sim` passes |
 
 ## Boards
 

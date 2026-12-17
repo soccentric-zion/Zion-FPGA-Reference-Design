@@ -9,28 +9,28 @@
 #                       M_AXI_HPM0_FPD (32-bit) master, pl_clk0 = 100 MHz,
 #                       pl_ps_irq0 enabled
 #   rst_ps8_0_100M      proc_sys_reset on pl_clk0 / pl_resetn0
-#   axi_smc             AXI SmartConnect, 1 SI -> 2 MI
+#   axi_smc             AXI SmartConnect, 1 SI -> 4 MI
+#   zion_pl_core_0      rtl/zion_pl_core.v, Zion-HAL deterministic I/O core:
+#                         s_axi_ctrl @ 0xA000_0000 (ZION regs, watchdog, PWM, capture, handshake)
+#                         s_axi_dma  @ 0xA001_0000 (4 KiB dual-port DMA BRAM window)
 #   axi_gpio_0          AXI GPIO, dual channel
-#                         ch1: 4-bit output  -> gpio_out[3:0] (board pins, see constraints/)
+#                         ch1: 4-bit output  -> zion_pl_core_0 mux -> gpio_out[3:0]
 #                         ch2: 4-bit input   <- zion_gpio_sync_0 (gpio_in[3:0])
 #                         interrupt enabled
 #   axi_intc_0          AXI Interrupt Controller, level-sensitive output
+#   xlconcat_irq        combines axi_gpio_0 (intr[0]) and zion_pl_core_0 (intr[1])
 #   xlconst_gpio_zero   ties the unused gpio_io_i of the output-only ch1
 #   zion_gpio_sync_0    rtl/zion_gpio_sync.v, 2-FF sync of the async PMOD inputs
 #
 # Address map (see docs/address-map.md, keep both in sync):
-#   0xA000_0000  reserved for the future Zion "ZION" AXI register block
-#                (Zion-HAL platform_zynq.h: the control window)
-#   0xA001_0000  reserved for the matching DMA window
-#   axi_gpio_0   0xA002_0000  64 KiB
-#   axi_intc_0   0xA003_0000  64 KiB
-# The reference peripherals are kept off 0xA000_0000/0xA001_0000 because those
-# are the most frequently used PL base addresses in AMD's Kria examples (and
-# Zion-HAL hardcodes a0000000.csi / a0010000.audio node names), so reusing them
-# risks overlapping nodes already present in the base device tree.
+#   zion_pl_core_0 (s_axi_ctrl)  0xA000_0000  64 KiB  (Zion-HAL /dev/uio0)
+#   zion_pl_core_0 (s_axi_dma)   0xA001_0000  64 KiB  (Zion-HAL /dev/uio1)
+#   axi_gpio_0                   0xA002_0000  64 KiB
+#   axi_intc_0                   0xA003_0000  64 KiB
 #
 # Interrupt routing (see docs/address-map.md):
-#   axi_gpio_0/ip2intc_irpt -> axi_intc_0/intr[0]
+#   axi_gpio_0/ip2intc_irpt -> xlconcat_irq/In0 -> axi_intc_0/intr[0]
+#   zion_pl_core_0/irq_o    -> xlconcat_irq/In1 -> axi_intc_0/intr[1]
 #   axi_intc_0/irq          -> zynq_ultra_ps_e_0/pl_ps_irq0[0]
 #                              = SPI 89 = GIC ID 121, seen by BOTH the APU
 #                                GIC-400 and the RPU GIC-390. Exactly one side
@@ -72,7 +72,10 @@ proc create_zion_bd {} {
 
     # ---- Interconnect -------------------------------------------------------
     set smc [create_bd_cell -type ip -vlnv xilinx.com:ip:smartconnect axi_smc]
-    set_property -dict [list CONFIG.NUM_SI {1} CONFIG.NUM_MI {2}] $smc
+    set_property -dict [list CONFIG.NUM_SI {1} CONFIG.NUM_MI {4}] $smc
+
+    # ---- Zion Deterministic I/O Core ----------------------------------------
+    set zion_core [create_bd_cell -type module -reference zion_pl_core zion_pl_core_0]
 
     # ---- AXI GPIO -----------------------------------------------------------
     set gpio [create_bd_cell -type ip -vlnv xilinx.com:ip:axi_gpio axi_gpio_0]
@@ -87,11 +90,11 @@ proc create_zion_bd {} {
 
     # ---- Input synchronizer -------------------------------------------------
     # The PMOD inputs are asynchronous to pl_clk0; retime them before the AXI
-    # GPIO change-detect logic sees them.
+    # GPIO change-detect logic and zion_pl_core input capture see them.
     set gpio_sync [create_bd_cell -type module -reference zion_gpio_sync zion_gpio_sync_0]
     set_property CONFIG.WIDTH {4} $gpio_sync
 
-    # ---- AXI INTC -----------------------------------------------------------
+    # ---- AXI INTC + IRQ concat ----------------------------------------------
     set intc [create_bd_cell -type ip -vlnv xilinx.com:ip:axi_intc axi_intc_0]
     # Level-sensitive single output (C_IRQ_CONNECTION 0 = single irq line,
     # not a fast-interrupt vector bus); active-high level for the GIC.
@@ -99,6 +102,9 @@ proc create_zion_bd {} {
         CONFIG.C_IRQ_CONNECTION {0} \
         CONFIG.C_IRQ_IS_LEVEL {1} \
     ] $intc
+
+    set irq_concat [create_bd_cell -type ip -vlnv xilinx.com:ip:xlconcat xlconcat_irq]
+    set_property CONFIG.NUM_PORTS {2} $irq_concat
 
     # Channel 1 is output-only, so its input port is unused; tie it off to keep
     # the design-rule checker quiet.
@@ -115,6 +121,7 @@ proc create_zion_bd {} {
         [get_bd_pins zynq_ultra_ps_e_0/maxihpm0_fpd_aclk] \
         [get_bd_pins rst_ps8_0_100M/slowest_sync_clk] \
         [get_bd_pins axi_smc/aclk] \
+        [get_bd_pins zion_pl_core_0/aclk] \
         [get_bd_pins axi_gpio_0/s_axi_aclk] \
         [get_bd_pins axi_intc_0/s_axi_aclk] \
         [get_bd_pins zion_gpio_sync_0/clk_i]
@@ -123,6 +130,7 @@ proc create_zion_bd {} {
     connect_bd_net [get_bd_pins rst_ps8_0_100M/interconnect_aresetn] \
         [get_bd_pins axi_smc/aresetn]
     connect_bd_net [get_bd_pins rst_ps8_0_100M/peripheral_aresetn] \
+        [get_bd_pins zion_pl_core_0/aresetn] \
         [get_bd_pins axi_gpio_0/s_axi_aresetn] \
         [get_bd_pins axi_intc_0/s_axi_aresetn]
 
@@ -130,25 +138,41 @@ proc create_zion_bd {} {
     connect_bd_intf_net [get_bd_intf_pins zynq_ultra_ps_e_0/M_AXI_HPM0_FPD] \
         [get_bd_intf_pins axi_smc/S00_AXI]
     connect_bd_intf_net [get_bd_intf_pins axi_smc/M00_AXI] \
-        [get_bd_intf_pins axi_gpio_0/S_AXI]
+        [get_bd_intf_pins zion_pl_core_0/s_axi_ctrl]
     connect_bd_intf_net [get_bd_intf_pins axi_smc/M01_AXI] \
+        [get_bd_intf_pins zion_pl_core_0/s_axi_dma]
+    connect_bd_intf_net [get_bd_intf_pins axi_smc/M02_AXI] \
+        [get_bd_intf_pins axi_gpio_0/S_AXI]
+    connect_bd_intf_net [get_bd_intf_pins axi_smc/M03_AXI] \
         [get_bd_intf_pins axi_intc_0/s_axi]
 
     # ---- GPIO pins ----------------------------------------------------------
-    connect_bd_net [get_bd_pins axi_gpio_0/gpio_io_o]  $gpio_out
-    connect_bd_net [get_bd_pins axi_gpio_0/gpio_io_i]  [get_bd_pins xlconst_gpio_zero/dout]
+    connect_bd_net [get_bd_pins axi_gpio_0/gpio_io_o] \
+        [get_bd_pins zion_pl_core_0/gpio_o_i]
+    connect_bd_net [get_bd_pins zion_pl_core_0/gpio_out_o] $gpio_out
+    connect_bd_net [get_bd_pins axi_gpio_0/gpio_io_i] \
+        [get_bd_pins xlconst_gpio_zero/dout]
     connect_bd_net $gpio_in [get_bd_pins zion_gpio_sync_0/async_i]
     connect_bd_net [get_bd_pins zion_gpio_sync_0/sync_o] \
-        [get_bd_pins axi_gpio_0/gpio2_io_i]
+        [get_bd_pins axi_gpio_0/gpio2_io_i] \
+        [get_bd_pins zion_pl_core_0/gpio_sync_i]
 
     # ---- Interrupts ---------------------------------------------------------
-    # One interrupt source, so it drives the controller input directly (a
-    # single-input xlconcat was just an extra cell).
-    connect_bd_net [get_bd_pins axi_gpio_0/ip2intc_irpt] [get_bd_pins axi_intc_0/intr]
-    connect_bd_net [get_bd_pins axi_intc_0/irq] [get_bd_pins zynq_ultra_ps_e_0/pl_ps_irq0]
+    connect_bd_net [get_bd_pins axi_gpio_0/ip2intc_irpt] \
+        [get_bd_pins xlconcat_irq/In0]
+    connect_bd_net [get_bd_pins zion_pl_core_0/irq_o] \
+        [get_bd_pins xlconcat_irq/In1]
+    connect_bd_net [get_bd_pins xlconcat_irq/dout] \
+        [get_bd_pins axi_intc_0/intr]
+    connect_bd_net [get_bd_pins axi_intc_0/irq] \
+        [get_bd_pins zynq_ultra_ps_e_0/pl_ps_irq0]
 
     # ---- Address map --------------------------------------------------------
     set space [get_bd_addr_spaces zynq_ultra_ps_e_0/Data]
+    assign_bd_address -offset 0xA0000000 -range 64K -target_address_space $space \
+        [get_bd_addr_segs zion_pl_core_0/s_axi_ctrl/*] -force
+    assign_bd_address -offset 0xA0010000 -range 64K -target_address_space $space \
+        [get_bd_addr_segs zion_pl_core_0/s_axi_dma/*] -force
     assign_bd_address -offset 0xA0020000 -range 64K -target_address_space $space \
         [get_bd_addr_segs axi_gpio_0/S_AXI/Reg] -force
     assign_bd_address -offset 0xA0030000 -range 64K -target_address_space $space \
