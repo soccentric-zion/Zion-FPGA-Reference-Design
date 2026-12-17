@@ -32,11 +32,12 @@ module zion_dma_engine #(
 
     localparam logic [32:0] MEM_BYTES = 33'(MEM_WORDS * 4);
 
-    typedef enum logic [1:0] {
-        ST_IDLE    = 2'd0,
-        ST_WAIT_RD = 2'd1,
-        ST_WRITE   = 2'd2,
-        ST_FINISH  = 2'd3
+    typedef enum logic [2:0] {
+        ST_IDLE    = 3'd0,
+        ST_READ    = 3'd1,
+        ST_WAIT_RD = 3'd2,
+        ST_WRITE   = 3'd3,
+        ST_FINISH  = 3'd4
     } dma_state_e;
 
     dma_state_e           state_q;
@@ -112,6 +113,12 @@ module zion_dma_engine #(
                     end
                 end
 
+                ST_READ: begin
+                    mem_rd_en_o   <= 1'b1;
+                    mem_rd_addr_o <= rd_ptr_q;
+                    state_q       <= ST_WAIT_RD;
+                end
+
                 ST_WAIT_RD: begin
                     // BRAM latches mem_rd_data_i on this clock edge.
                     state_q <= ST_WRITE;
@@ -127,10 +134,8 @@ module zion_dma_engine #(
                         words_rem_q <= '0;
                         state_q     <= ST_FINISH;
                     end else begin
-                        words_rem_q   <= words_rem_q - 32'd1;
-                        mem_rd_en_o   <= 1'b1;
-                        mem_rd_addr_o <= next_rd_ptr;
-                        state_q       <= ST_WAIT_RD;
+                        words_rem_q <= words_rem_q - 32'd1;
+                        state_q     <= ST_READ;
                     end
                 end
 

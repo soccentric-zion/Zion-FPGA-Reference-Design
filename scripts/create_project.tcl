@@ -144,16 +144,155 @@ set_property board_connections $board_connections [current_project]
 set_property target_language Verilog [current_project]
 
 # ---- RTL ---------------------------------------------------------------------
-# SystemVerilog RTL modules plus thin Verilog-2001 BD-reference wrappers
-# (Vivado IP Integrator requires .v top-level module references per UG994).
+# All repository RTL is SystemVerilog (.sv). Vivado IP Integrator does not allow
+# .sv files as direct top-level BD module references (UG994, filemgmt 56-195),
+# so generate thin Verilog-2001 shims under build/<board>/bd_shims/ at project
+# creation time.
+set shim_dir [file join $build_dir bd_shims]
+file mkdir $shim_dir
+
+set sync_shim [file join $shim_dir zion_gpio_sync_bd.v]
+set fh [open $sync_shim w]
+puts $fh {`timescale 1ns / 1ps
+module zion_gpio_sync_bd #(
+    parameter integer WIDTH = 4
+) (
+    input  wire             clk_i,
+    input  wire [WIDTH-1:0] async_i,
+    output wire [WIDTH-1:0] sync_o
+);
+    zion_gpio_sync #(.WIDTH(WIDTH)) u_impl (
+        .clk_i  (clk_i),
+        .async_i(async_i),
+        .sync_o (sync_o)
+    );
+endmodule}
+close $fh
+
+set core_shim [file join $shim_dir zion_pl_core_bd.v]
+set fh [open $core_shim w]
+puts $fh {`timescale 1ns / 1ps
+module zion_pl_core_bd #(
+    parameter integer NUM_IO        = 4,
+    parameter integer DMA_MEM_WORDS = 1024,
+    parameter integer DMA_ADDR_BITS = 10,
+    parameter [31:0]  DEFAULT_WDG   = 32'd100000000,
+    parameter [31:0]  DEFAULT_HS_TO = 32'd10000000
+) (
+    (* X_INTERFACE_INFO = "xilinx.com:signal:clock:1.0 aclk CLK" *)
+    (* X_INTERFACE_PARAMETER = "ASSOCIATED_BUSIF s_axi_ctrl:s_axi_dma, ASSOCIATED_RESET aresetn" *)
+    input  wire              aclk,
+    (* X_INTERFACE_INFO = "xilinx.com:signal:reset:1.0 aresetn RST" *)
+    (* X_INTERFACE_PARAMETER = "POLARITY ACTIVE_LOW" *)
+    input  wire              aresetn,
+    input  wire [11:0]       s_axi_ctrl_awaddr,
+    input  wire [2:0]        s_axi_ctrl_awprot,
+    input  wire              s_axi_ctrl_awvalid,
+    output wire              s_axi_ctrl_awready,
+    input  wire [31:0]       s_axi_ctrl_wdata,
+    input  wire [3:0]        s_axi_ctrl_wstrb,
+    input  wire              s_axi_ctrl_wvalid,
+    output wire              s_axi_ctrl_wready,
+    output wire [1:0]        s_axi_ctrl_bresp,
+    output wire              s_axi_ctrl_bvalid,
+    input  wire              s_axi_ctrl_bready,
+    input  wire [11:0]       s_axi_ctrl_araddr,
+    input  wire [2:0]        s_axi_ctrl_arprot,
+    input  wire              s_axi_ctrl_arvalid,
+    output wire              s_axi_ctrl_arready,
+    output wire [31:0]       s_axi_ctrl_rdata,
+    output wire [1:0]        s_axi_ctrl_rresp,
+    output wire              s_axi_ctrl_rvalid,
+    input  wire              s_axi_ctrl_rready,
+    input  wire [11:0]       s_axi_dma_awaddr,
+    input  wire [2:0]        s_axi_dma_awprot,
+    input  wire              s_axi_dma_awvalid,
+    output wire              s_axi_dma_awready,
+    input  wire [31:0]       s_axi_dma_wdata,
+    input  wire [3:0]        s_axi_dma_wstrb,
+    input  wire              s_axi_dma_wvalid,
+    output wire              s_axi_dma_wready,
+    output wire [1:0]        s_axi_dma_bresp,
+    output wire              s_axi_dma_bvalid,
+    input  wire              s_axi_dma_bready,
+    input  wire [11:0]       s_axi_dma_araddr,
+    input  wire [2:0]        s_axi_dma_arprot,
+    input  wire              s_axi_dma_arvalid,
+    output wire              s_axi_dma_arready,
+    output wire [31:0]       s_axi_dma_rdata,
+    output wire [1:0]        s_axi_dma_rresp,
+    output wire              s_axi_dma_rvalid,
+    input  wire              s_axi_dma_rready,
+    input  wire [NUM_IO-1:0] gpio_sync_i,
+    input  wire [NUM_IO-1:0] gpio_o_i,
+    output wire [NUM_IO-1:0] gpio_out_o,
+    (* X_INTERFACE_INFO = "xilinx.com:signal:interrupt:1.0 irq_o INTERRUPT" *)
+    (* X_INTERFACE_PARAMETER = "SENSITIVITY LEVEL_HIGH" *)
+    output wire              irq_o
+);
+    zion_pl_core #(
+        .NUM_IO       (NUM_IO),
+        .DMA_MEM_WORDS(DMA_MEM_WORDS),
+        .DMA_ADDR_BITS(DMA_ADDR_BITS),
+        .DEFAULT_WDG  (DEFAULT_WDG),
+        .DEFAULT_HS_TO(DEFAULT_HS_TO)
+    ) u_impl (
+        .aclk               (aclk),
+        .aresetn            (aresetn),
+        .s_axi_ctrl_awaddr  (s_axi_ctrl_awaddr),
+        .s_axi_ctrl_awprot  (s_axi_ctrl_awprot),
+        .s_axi_ctrl_awvalid (s_axi_ctrl_awvalid),
+        .s_axi_ctrl_awready (s_axi_ctrl_awready),
+        .s_axi_ctrl_wdata   (s_axi_ctrl_wdata),
+        .s_axi_ctrl_wstrb   (s_axi_ctrl_wstrb),
+        .s_axi_ctrl_wvalid  (s_axi_ctrl_wvalid),
+        .s_axi_ctrl_wready  (s_axi_ctrl_wready),
+        .s_axi_ctrl_bresp   (s_axi_ctrl_bresp),
+        .s_axi_ctrl_bvalid  (s_axi_ctrl_bvalid),
+        .s_axi_ctrl_bready  (s_axi_ctrl_bready),
+        .s_axi_ctrl_araddr  (s_axi_ctrl_araddr),
+        .s_axi_ctrl_arprot  (s_axi_ctrl_arprot),
+        .s_axi_ctrl_arvalid (s_axi_ctrl_arvalid),
+        .s_axi_ctrl_arready (s_axi_ctrl_arready),
+        .s_axi_ctrl_rdata   (s_axi_ctrl_rdata),
+        .s_axi_ctrl_rresp   (s_axi_ctrl_rresp),
+        .s_axi_ctrl_rvalid  (s_axi_ctrl_rvalid),
+        .s_axi_ctrl_rready  (s_axi_ctrl_rready),
+        .s_axi_dma_awaddr   (s_axi_dma_awaddr),
+        .s_axi_dma_awprot   (s_axi_dma_awprot),
+        .s_axi_dma_awvalid  (s_axi_dma_awvalid),
+        .s_axi_dma_awready  (s_axi_dma_awready),
+        .s_axi_dma_wdata    (s_axi_dma_wdata),
+        .s_axi_dma_wstrb    (s_axi_dma_wstrb),
+        .s_axi_dma_wvalid   (s_axi_dma_wvalid),
+        .s_axi_dma_wready   (s_axi_dma_wready),
+        .s_axi_dma_bresp    (s_axi_dma_bresp),
+        .s_axi_dma_bvalid   (s_axi_dma_bvalid),
+        .s_axi_dma_bready   (s_axi_dma_bready),
+        .s_axi_dma_araddr   (s_axi_dma_araddr),
+        .s_axi_dma_arprot   (s_axi_dma_arprot),
+        .s_axi_dma_arvalid  (s_axi_dma_arvalid),
+        .s_axi_dma_arready  (s_axi_dma_arready),
+        .s_axi_dma_rdata    (s_axi_dma_rdata),
+        .s_axi_dma_rresp    (s_axi_dma_rresp),
+        .s_axi_dma_rvalid   (s_axi_dma_rvalid),
+        .s_axi_dma_rready   (s_axi_dma_rready),
+        .gpio_sync_i        (gpio_sync_i),
+        .gpio_o_i           (gpio_o_i),
+        .gpio_out_o         (gpio_out_o),
+        .irq_o              (irq_o)
+    );
+endmodule}
+close $fh
+
 add_files -norecurse [list \
     [file join $repo_root rtl zion_gpio_sync.sv] \
     [file join $repo_root rtl zion_pwm.sv] \
     [file join $repo_root rtl zion_input_capture.sv] \
     [file join $repo_root rtl zion_dma_engine.sv] \
     [file join $repo_root rtl zion_pl_core.sv] \
-    [file join $repo_root rtl zion_gpio_sync_bd.v] \
-    [file join $repo_root rtl zion_pl_core_bd.v] \
+    $sync_shim \
+    $core_shim \
 ]
 update_compile_order -fileset sources_1
 

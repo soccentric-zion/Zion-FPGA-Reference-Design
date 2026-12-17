@@ -21,7 +21,12 @@ module zion_pl_core #(
     parameter logic [31:0] DEFAULT_WDG   = 32'd100_000_000,
     parameter logic [31:0] DEFAULT_HS_TO = 32'd10_000_000
 ) (
+    (* X_INTERFACE_INFO = "xilinx.com:signal:clock:1.0 aclk CLK" *)
+    (* X_INTERFACE_PARAMETER = "ASSOCIATED_BUSIF s_axi_ctrl:s_axi_dma, ASSOCIATED_RESET aresetn" *)
     input  logic                aclk,
+
+    (* X_INTERFACE_INFO = "xilinx.com:signal:reset:1.0 aresetn RST" *)
+    (* X_INTERFACE_PARAMETER = "POLARITY ACTIVE_LOW" *)
     input  logic                aresetn,
 
     // ---- AXI4-Lite Control Window (0xA000_0000) -----------------------------
@@ -70,6 +75,9 @@ module zion_pl_core #(
     input  logic [NUM_IO-1:0]   gpio_sync_i,
     input  logic [NUM_IO-1:0]   gpio_o_i,
     output logic [NUM_IO-1:0]   gpio_out_o,
+
+    (* X_INTERFACE_INFO = "xilinx.com:signal:interrupt:1.0 irq_o INTERRUPT" *)
+    (* X_INTERFACE_PARAMETER = "SENSITIVITY LEVEL_HIGH" *)
     output logic                irq_o
 );
 
@@ -181,25 +189,45 @@ module zion_pl_core #(
     logic [NUM_IO-1:0][31:0]  cap_counts;
     logic [NUM_IO-1:0][31:0]  cap_ts;
 
-    // ---- Dual-port DMA BRAM (4 KiB = 1024 x 32-bit) -------------------------
-    logic [31:0] dma_mem [0:DMA_MEM_WORDS-1];
+    // ---- True Dual-Port DMA BRAM (4 KiB = 1024 x 32-bit, UG901 TDP) ---------
+    (* ram_style = "block" *) logic [31:0] dma_mem [0:DMA_MEM_WORDS-1];
+
+    // Port B: Hardware DMA engine (single address: never reads & writes same cycle)
+    logic [DMA_ADDR_BITS-1:0] dma_b_addr;
+    assign dma_b_addr = dma_mem_wr_en ? dma_mem_wr_addr : dma_mem_rd_addr;
 
     always_ff @(posedge aclk) begin
         if (dma_mem_wr_en) begin
-            dma_mem[dma_mem_wr_addr] <= dma_mem_wr_data;
-        end
-        if (dma_mem_rd_en) begin
-            dma_mem_rd_data <= dma_mem[dma_mem_rd_addr];
+            dma_mem[dma_b_addr] <= dma_mem_wr_data;
+        end else if (dma_mem_rd_en) begin
+            dma_mem_rd_data <= dma_mem[dma_b_addr];
         end
     end
 
+    // Port A: AXI4-Lite slave s_axi_dma (single address: write has priority over read)
     logic                     dma_wr_fire;
+    logic                     dma_rd_fire;
     logic [DMA_ADDR_BITS-1:0] dma_axi_wr_idx;
     logic [DMA_ADDR_BITS-1:0] dma_axi_rd_idx;
+    logic [DMA_ADDR_BITS-1:0] dma_a_addr;
 
-    assign dma_wr_fire    = s_axi_dma_awvalid && s_axi_dma_wvalid && !s_axi_dma_bvalid;
+    assign dma_wr_fire    = s_axi_dma_awvalid && s_axi_dma_wvalid && !s_axi_dma_bvalid && !s_axi_dma_awready;
+    assign dma_rd_fire    = s_axi_dma_arvalid && !s_axi_dma_rvalid && !s_axi_dma_arready && !dma_wr_fire;
     assign dma_axi_wr_idx = s_axi_dma_awaddr[DMA_ADDR_BITS+1:2];
     assign dma_axi_rd_idx = s_axi_dma_araddr[DMA_ADDR_BITS+1:2];
+    assign dma_a_addr     = dma_wr_fire ? dma_axi_wr_idx : dma_axi_rd_idx;
+
+    // Separate Port A BRAM process without reset for clean RAMB36E2 inference
+    always_ff @(posedge aclk) begin
+        if (dma_wr_fire) begin
+            if (s_axi_dma_wstrb[0]) dma_mem[dma_a_addr][7:0]   <= s_axi_dma_wdata[7:0];
+            if (s_axi_dma_wstrb[1]) dma_mem[dma_a_addr][15:8]  <= s_axi_dma_wdata[15:8];
+            if (s_axi_dma_wstrb[2]) dma_mem[dma_a_addr][23:16] <= s_axi_dma_wdata[23:16];
+            if (s_axi_dma_wstrb[3]) dma_mem[dma_a_addr][31:24] <= s_axi_dma_wdata[31:24];
+        end else if (dma_rd_fire) begin
+            s_axi_dma_rdata <= dma_mem[dma_a_addr];
+        end
+    end
 
     always_ff @(posedge aclk) begin
         if (!aresetn) begin
@@ -208,27 +236,21 @@ module zion_pl_core #(
             s_axi_dma_bvalid  <= 1'b0;
             s_axi_dma_arready <= 1'b0;
             s_axi_dma_rvalid  <= 1'b0;
-            s_axi_dma_rdata   <= '0;
         end else begin
             s_axi_dma_awready <= 1'b0;
             s_axi_dma_wready  <= 1'b0;
-            if (dma_wr_fire && !s_axi_dma_awready) begin
+            if (dma_wr_fire) begin
                 s_axi_dma_awready <= 1'b1;
                 s_axi_dma_wready  <= 1'b1;
                 s_axi_dma_bvalid  <= 1'b1;
-                if (s_axi_dma_wstrb[0]) dma_mem[dma_axi_wr_idx][7:0]   <= s_axi_dma_wdata[7:0];
-                if (s_axi_dma_wstrb[1]) dma_mem[dma_axi_wr_idx][15:8]  <= s_axi_dma_wdata[15:8];
-                if (s_axi_dma_wstrb[2]) dma_mem[dma_axi_wr_idx][23:16] <= s_axi_dma_wdata[23:16];
-                if (s_axi_dma_wstrb[3]) dma_mem[dma_axi_wr_idx][31:24] <= s_axi_dma_wdata[31:24];
             end else if (s_axi_dma_bvalid && s_axi_dma_bready) begin
                 s_axi_dma_bvalid <= 1'b0;
             end
 
             s_axi_dma_arready <= 1'b0;
-            if (s_axi_dma_arvalid && !s_axi_dma_rvalid && !s_axi_dma_arready) begin
+            if (dma_rd_fire) begin
                 s_axi_dma_arready <= 1'b1;
                 s_axi_dma_rvalid  <= 1'b1;
-                s_axi_dma_rdata   <= dma_mem[dma_axi_rd_idx];
             end else if (s_axi_dma_rvalid && s_axi_dma_rready) begin
                 s_axi_dma_rvalid <= 1'b0;
             end

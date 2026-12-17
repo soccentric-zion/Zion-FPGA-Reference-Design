@@ -83,7 +83,7 @@ module zion_pl_core_tb;
 
     always #CLK_HALF aclk = ~aclk;
 
-    zion_pl_core_bd #(
+    zion_pl_core #(
         .NUM_IO       (4),
         .DMA_MEM_WORDS(1024),
         .DMA_ADDR_BITS(10),

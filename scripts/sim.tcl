@@ -35,8 +35,6 @@ add_files -fileset sources_1 -norecurse [list \
     [file join $repo_root rtl zion_input_capture.sv] \
     [file join $repo_root rtl zion_dma_engine.sv] \
     [file join $repo_root rtl zion_pl_core.sv] \
-    [file join $repo_root rtl zion_gpio_sync_bd.v] \
-    [file join $repo_root rtl zion_pl_core_bd.v] \
 ]
 add_files -fileset sim_1 -norecurse [list \
     [file join $repo_root tb zion_gpio_sync_tb.sv] \

@@ -10,7 +10,7 @@
 #                       pl_ps_irq0 enabled
 #   rst_ps8_0_100M      proc_sys_reset on pl_clk0 / pl_resetn0
 #   axi_smc             AXI SmartConnect, 1 SI -> 4 MI
-#   zion_pl_core_0      rtl/zion_pl_core.sv (via zion_pl_core_bd.v):
+#   zion_pl_core_0      rtl/zion_pl_core.sv:
 #                         s_axi_ctrl @ 0xA000_0000 (ZION regs, watchdog, PWM, capture, handshake)
 #                         s_axi_dma  @ 0xA001_0000 (4 KiB dual-port DMA BRAM window)
 #   axi_gpio_0          AXI GPIO, dual channel
@@ -19,8 +19,7 @@
 #                         interrupt enabled
 #   axi_intc_0          AXI Interrupt Controller, level-sensitive output
 #   xlconcat_irq        combines axi_gpio_0 (intr[0]) and zion_pl_core_0 (intr[1])
-#   xlconst_gpio_zero   ties the unused gpio_io_i of the output-only ch1
-#   zion_gpio_sync_0    rtl/zion_gpio_sync.sv (via zion_gpio_sync_bd.v), 2-FF sync
+#   zion_gpio_sync_0    rtl/zion_gpio_sync.sv, 2-FF sync of the async PMOD inputs
 #
 # Address map (see docs/address-map.md, keep both in sync):
 #   zion_pl_core_0 (s_axi_ctrl)  0xA000_0000  64 KiB  (Zion-HAL /dev/uio0)
@@ -75,8 +74,8 @@ proc create_zion_bd {} {
     set_property -dict [list CONFIG.NUM_SI {1} CONFIG.NUM_MI {4}] $smc
 
     # ---- Zion Deterministic I/O Core ----------------------------------------
-    # Vivado IP Integrator requires a Verilog-2001 top-level wrapper for
-    # SystemVerilog module references (UG994).
+    # References the thin Verilog shim generated under build/<board>/bd_shims/
+    # by scripts/create_project.tcl (Vivado UG994 requires .v BD module tops).
     set zion_core [create_bd_cell -type module -reference zion_pl_core_bd zion_pl_core_0]
 
     # ---- AXI GPIO -----------------------------------------------------------

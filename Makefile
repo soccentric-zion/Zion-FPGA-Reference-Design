@@ -59,6 +59,7 @@ ifeq ($(USE_DOCKER),1)
 VIVADO_EXEC = $(DOCKER) run --rm \
 	-u $(HOST_UID):$(HOST_GID) \
 	-e DISPLAY= \
+	-e LD_PRELOAD=/lib/x86_64-linux-gnu/libudev.so.1 \
 	-e VIVADO_VERSION_OVERRIDE=$(VIVADO_VERSION_OVERRIDE) \
 	$(DOCKER_LOCALE_MOUNT) \
 	-v "$(CURDIR):$(DOCKER_WORKDIR)" \

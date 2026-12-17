@@ -80,7 +80,7 @@ proc check_run {run expected} {
 reset_run synth_1
 launch_runs synth_1 -jobs $jobs
 wait_on_run synth_1
-check_run synth_1 "Synthesis Complete"
+check_run synth_1 "synth_design Complete"
 
 # ---- Implementation + bitstream -----------------------------------------------
 # impl_1 is reset as well: synthesizing into a stale implementation is the main
