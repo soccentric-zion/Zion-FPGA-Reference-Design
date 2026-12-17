@@ -39,8 +39,9 @@ Vivado **2025.2**, and only that version. It matches the AMD `rel-v2025.2` layer
 
 ```sh
 make help                      # list targets
-make build                     # CI entry point: prints a message, builds nothing
-make sim                       # run tb/zion_gpio_sync_tb.v in XSim (needs Vivado)
+make build                     # default build: bitstreams for both boards via Docker
+make docker-pull               # pull gusanagy/xilinx-vivado:2024.1-x11 if missing
+make sim                       # run tb/zion_gpio_sync_tb.v in XSim (via Docker by default)
 make lint                      # static checks on the Tcl/XDC and herdr.sh (no Vivado needed)
 make project   BOARD=kr260     # create build/kr260/project/zion_kr260.xpr
 make bitstream BOARD=kv260     # project + build -> build/kv260/zion_kv260.{bit,bit.bin,xsa}
@@ -48,7 +49,7 @@ make bitstream                 # both boards (BOARD defaults to "kr260 kv260")
 make clean                     # remove build/ and Vivado scratch files
 ```
 
-`project` reuses an existing project instead of re-creating it; pass `FORCE=1` to recreate. `project` and `bitstream` need Vivado 2025.2 on `PATH`. Optional variables: `JOBS=<n>` (default 4), `VIVADO=<path to vivado>`, `FORCE=1`. Nothing uses sudo.
+By default (`USE_DOCKER=1`), `build`, `project`, `bitstream`, and `sim` run inside `gusanagy/xilinx-vivado:2024.1-x11` (pulling the image automatically if it does not exist locally) with `VIVADO_VERSION_OVERRIDE=1`. Pass `USE_DOCKER=0` to run against a local Vivado 2025.2 installation on `PATH`. `project` reuses an existing project instead of re-creating it; pass `FORCE=1` to recreate. Optional variables: `JOBS=<n>` (default 4), `DOCKER_IMAGE=<image>`, `VIVADO=<path to vivado>`, `VIVADO_SETTINGS=<path>`, `DOCKER_EXTRA_ARGS=...`, `FORCE=1`. Nothing uses sudo.
 
 Without make:
 
