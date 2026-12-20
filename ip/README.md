@@ -3,6 +3,12 @@
 This directory is the reusable IP catalog. Each subdirectory is a self-contained
 core migrated from the hdl tree; nothing here references a board or a project.
 
+## RTL layout
+
+SystemVerilog RTL lives under each core's `hdl/sv_forge/` (or `sv_forge/`
+for plain-RTL cores). The original VHDL sources were replaced one-to-one with
+creative file names; module names are kept stable for IP integration.
+
 ## Rules
 
 - A project selects IP explicitly in `projects/<project>/ip.list` (or
@@ -29,7 +35,7 @@ core migrated from the hdl tree; nothing here references a board or a project.
 | `onsemi_vita_cam` | packaged custom IP | ON Semiconductor VITA camera |
 | `onsemi_vita_spi` | packaged custom IP | ON Semiconductor VITA SPI |
 | `PWM_w_Int` | packaged custom IP | PWM with interrupt; used by `u96v2_sbc/base` |
-| `signal_duplication_block` | plain VHDL | signal duplicator |
+| `signal_duplication_block` | plain SystemVerilog | signal duplicator |
 | `spi_interface` | packaging Tcl + RTL | SPI interface |
 | `SysGen_pdm_filt_v1_0` | packaged SysGen IP | PDM filter; Simulink model/generated captures excluded |
 | `tcm_receiver` | packaged custom IP | TCM receiver |

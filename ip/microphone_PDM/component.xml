@@ -28,7 +28,7 @@
         <spirit:name>xilinx_anylanguagesynthesis</spirit:name>
         <spirit:displayName>Synthesis</spirit:displayName>
         <spirit:envIdentifier>:vivado.xilinx.com:synthesis</spirit:envIdentifier>
-        <spirit:language>VHDL</spirit:language>
+        <spirit:language>verilog</spirit:language>
         <spirit:modelName>pdm_filter_sysgen_bd_wrapper</spirit:modelName>
         <spirit:fileSetRef>
           <spirit:localName>xilinx_anylanguagesynthesis_view_fileset</spirit:localName>
@@ -44,7 +44,7 @@
         <spirit:name>xilinx_anylanguagebehavioralsimulation</spirit:name>
         <spirit:displayName>Simulation</spirit:displayName>
         <spirit:envIdentifier>:vivado.xilinx.com:simulation</spirit:envIdentifier>
-        <spirit:language>VHDL</spirit:language>
+        <spirit:language>verilog</spirit:language>
         <spirit:modelName>pdm_filter_sysgen_bd_wrapper</spirit:modelName>
         <spirit:fileSetRef>
           <spirit:localName>xilinx_anylanguagebehavioralsimulation_view_fileset</spirit:localName>
@@ -158,216 +158,216 @@
         <spirit:userFileType>xdc</spirit:userFileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/pdm_filter_sysgen_entity_declarations.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/pdm_filter_sysgen_entity_declarations.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/xlclockdriver_rd.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/clock_driver_read.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/synth_reg_w_init.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/synthesizable_register_init.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/synth_reg_reg.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/synthesizable_register_pair.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/synth_reg.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/synthesizable_register.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/srl33e.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/shift_register_33.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/srl17e.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/shift_register_17.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/single_reg_w_init.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/single_register_initialized.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/pdm_filter_sysgen.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/pdm_filter_sysgen.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/pdm_filter_sysgen_mod.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/pdm_filter_sysgen_mod.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/imports/sysgen/pdm_filter_sysgen_mod.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/imports/sysgen/pdm_filter_sysgen_mod.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/imports/hdl/pdm_filter_sysgen_bd_wrapper.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/imports/hdl/pdm_filter_sysgen_bd_wrapper.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/conv_pkg.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/pdm_conversion_pkg.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/conv_pkg.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/pdm_conversion_pkg.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/synth_reg_w_init.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/synthesizable_register_init.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/pdm_filter_sysgen_entity_declarations.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/pdm_filter_sysgen_entity_declarations.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/xlclockdriver_rd.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/clock_driver_read.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/pdm_filter_sysgen.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/pdm_filter_sysgen.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/bd/pdm_filter_sysgen_bd/hdl/pdm_filter_sysgen_bd.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/bd/pdm_filter_sysgen_bd/hdl/pdm_filter_sysgen_bd.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/bd/pdm_filter_sysgen_bd/hdl/pdm_filter_sysgen_bd_wrapper.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/bd/pdm_filter_sysgen_bd/hdl/pdm_filter_sysgen_bd_wrapper.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/pdm_filter_sysgen_stub.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/pdm_filter_sysgen_stub.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/single_reg_w_init.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/single_register_initialized.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/srl17e.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/shift_register_17.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/srl33e.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/shift_register_33.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/synth_reg.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/synthesizable_register.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/synth_reg_reg.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/synthesizable_register_pair.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
         <spirit:userFileType>CHECKSUM_25f82796</spirit:userFileType>
       </spirit:file>
     </spirit:fileSet>
     <spirit:fileSet>
       <spirit:name>xilinx_anylanguagebehavioralsimulation_view_fileset</spirit:name>
       <spirit:file>
-        <spirit:name>products/sysgen/pdm_filter_sysgen_entity_declarations.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/pdm_filter_sysgen_entity_declarations.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/xlclockdriver_rd.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/clock_driver_read.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/synth_reg_w_init.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/synthesizable_register_init.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/synth_reg_reg.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/synthesizable_register_pair.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/synth_reg.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/synthesizable_register.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/srl33e.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/shift_register_33.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/srl17e.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/shift_register_17.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/single_reg_w_init.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/single_register_initialized.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/pdm_filter_sysgen.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/pdm_filter_sysgen.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/pdm_filter_sysgen_mod.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/pdm_filter_sysgen_mod.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/imports/sysgen/pdm_filter_sysgen_mod.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/imports/sysgen/pdm_filter_sysgen_mod.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/imports/hdl/pdm_filter_sysgen_bd_wrapper.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/imports/hdl/pdm_filter_sysgen_bd_wrapper.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/conv_pkg.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/pdm_conversion_pkg.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/conv_pkg.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/pdm_conversion_pkg.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/synth_reg_w_init.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/synthesizable_register_init.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/pdm_filter_sysgen_entity_declarations.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/pdm_filter_sysgen_entity_declarations.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/xlclockdriver_rd.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/clock_driver_read.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/pdm_filter_sysgen.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/pdm_filter_sysgen.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/bd/pdm_filter_sysgen_bd/hdl/pdm_filter_sysgen_bd.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/bd/pdm_filter_sysgen_bd/hdl/pdm_filter_sysgen_bd.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/bd/pdm_filter_sysgen_bd/hdl/pdm_filter_sysgen_bd_wrapper.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip_catalog/pdm_filter_sysgen.srcs/sources_1/bd/pdm_filter_sysgen_bd/hdl/pdm_filter_sysgen_bd_wrapper.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/sysgen/pdm_filter_sysgen_stub.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/sysgen/pdm_filter_sysgen_stub.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/single_reg_w_init.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/single_register_initialized.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/srl17e.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/shift_register_17.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/srl33e.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/shift_register_33.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/synth_reg.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/synthesizable_register.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
-        <spirit:name>products/ip/hdl/synth_reg_reg.vhd</spirit:name>
-        <spirit:fileType>vhdlSource</spirit:fileType>
+        <spirit:name>products/ip/hdl/sv_forge/synthesizable_register_pair.sv</spirit:name>
+        <spirit:fileType>verilogSource</spirit:fileType>
       </spirit:file>
     </spirit:fileSet>
     <spirit:fileSet>

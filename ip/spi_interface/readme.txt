@@ -36,45 +36,18 @@ File Contents
 **************************************************************************************************************************
 This zip file contains the following folders:
 
-	\work			-- XST and ModelSim compiled VHDL files
+	\work			-- XST and ModelSim compiled SystemVerilog files
 
-	-- VHDL Source Files:
-					spi_master.vhd 		- top level structural VHDL file
-					uc_interface.vhd	- 8051 interface
-					spi_interface.vhd	- structural VHDL file
-					sck_logic.vhd		- generates SCK
-					spi_control_sm.vhd	- state machine controlling the SPI interface
-					spi_xmit_shift_reg.vhd 	- SPI transmit shift register
-					spi_rcv_shift_reg.vhd	- SPI receive shift register
-					upcnt4.vhd		- 4-bit up counter
-					upcnt5.vhd		- 5-bit up counter
-					spi_master_timesim.vhd	- post fit timing model
-					
-	-- VHDL Testbench Files:	spi_master_tb.vhd	- testbench for the SPI Master which emulates
-									8051 bus cycles and a simple SPI slave
-	-- ModelSim DO files:	
-					func_sim.do		- functional simulation script file
-					wave_color.do		- configures wave window for functional simulation
-					post_sim.do		- post-route simulation script file 
-					wave_post_color.do	- configures wave window for post-route simulation
+	-- SystemVerilog Source Files (sv_forge/):
+					sv_forge/spi_conversation_bridge.sv	- structural top-level file
+					sv_forge/spi_clock_maestro.sv		- generates SCK
+					sv_forge/spi_transmitter_snake.sv	- SPI transmit shift register
+					sv_forge/spi_receiver_snake.sv		- SPI receive shift register
+					sv_forge/quinary_counter.sv		- 5-bit up counter
 
-	-- Xilinx Project Navigator Files
-					spi_master.npl		- SPI design file
-					spi_master.cxt		- XPower design input file
-					spi_master.jed		- Programming file for XC2C256-5-VQ100
-					spi_master.rpt		- Device utilization report file
+	-- The register addresses are defined as constants in the SystemVerilog source files.
 
-	-- Other Files
-					readme.txt		- This file
-					readme.doc		- The contents of this file formatted for Microsoft Word
-**************************************************************************************************************************
-Design Notes
-**************************************************************************************************************************
-The CoolRunner-II SPI Master design was designed from Section 8 Synchronous Serial Peripheral Interface of the 
-specification for the MC68HC11 uC. Complete documentation for the design can be found in XAPP386 available for 
-download from the Xilinx website.
-
-All of the register addresses are defined as constants in the VHDL source files and can be easily customized for customer 
+All of the register addresses are defined as constants in the SystemVerilog source files and can be easily customized for customer 
 use. The BASE address is defined as a generic and can also be easily changed and customized for customer use. 
 This design is targeted to the XC2C256 CoolRunner-II CPLD. This is a 1.8V, 256 macrocell device.
 

@@ -29,7 +29,7 @@ proc vz_hdl_files_under {dir} {
     foreach item [glob -nocomplain -directory $dir *] {
         if {[file isdirectory $item]} {
             set out [concat $out [vz_hdl_files_under $item]]
-        } elseif {[regexp -nocase {\.(v|sv|vhd|vhdl)$} $item]} {
+        } elseif {[regexp -nocase {\.(v|sv)$} $item]} {
             lappend out $item
         }
     }

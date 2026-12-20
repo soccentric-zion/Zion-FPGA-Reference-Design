@@ -1,12 +1,12 @@
 proc make_ip {ip_name} {
 
    # Collect the names of the HDL source files that are used by this IP here.
-   set file_list [list  "hdl/vhdl/adv7511_embed_syncs.vhd" \
-                        "hdl/vhdl/colour_space_conversion.vhd" \
-                        "hdl/vhdl/convert_444_422.vhd" \
-                        "hdl/vhdl/hdmi.vhd" \
-                        "hdl/vhdl/hdmi_ddr_output.vhd" \
-                        "hdl/vhdl/video_generator.vhd" ]
+   set file_list [list  "hdl/sv_forge/sync_stitcher_720p.sv" \
+                        "hdl/sv_forge/hue_alchemist.sv" \
+                        "hdl/sv_forge/chroma_compressor.sv" \
+                        "hdl/sv_forge/hdmi_720p_weaver.sv" \
+                        "hdl/sv_forge/double_data_rate_emitter.sv" \
+                        "hdl/sv_forge/raster_poet.sv" ]
    
    # Create a new Vivado project for this IP and add the source files.
    create_project $ip_name . -force

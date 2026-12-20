@@ -5,6 +5,10 @@
 Zion-FPGA-Reference-Design holds the programmable-logic (PL) reference design for Zion on the AMD Kria K26 SOM, for both the KR260 and the KV260 carrier boards. It is a small, scripted Vivado design. The block design (`projects/zion/bd/zion_bd.tcl`) has a Zynq UltraScale+ PS configured from the Kria SOM board preset, a processor system reset, an AXI SmartConnect, an AXI GPIO (4 outputs, 4 inputs with interrupt), a two-flop synchronizer (`projects/zion/rtl/zion_gpio_sync.v`) on the asynchronous PMOD inputs, and an AXI interrupt controller whose output goes to the PS on `pl_ps_irq0[0]`. The APU GIC and the RPU GIC both receive that interrupt, so either Linux or the R5 firmware can own the peripherals. Shared pin constraints live in `projects/zion/constraints/pmod_common.xdc`; the per-board files hold only board-specific content. `scripts/create_project.tcl` creates one project per board and `scripts/build.tcl` runs synthesis, implementation and bitstream generation, then exports a fixed XSA that includes the bitstream. The AXI address map, register offsets and interrupt numbers that Zion-HAL, Zion-RPU and the device tree need are in [docs/address-map.md](docs/address-map.md). Nothing here has been run in Vivado yet: the Tcl has only had a static check (`make lint`), and the KR260 pin assignments still need checking against AMD's carrier documentation. CI cannot build this repository because Vivado is not installed there, so `make build` only prints a message and `make lint` is the only target CI can meaningfully run. Bitstreams are built by hand and attached to tagged releases. Open review findings are tracked in [issues.md](issues.md).
 
 
+## RTL language
+
+The IP catalog RTL is SystemVerilog. All former VHDL sources were ported one-to-one to creative `.sv` file names under `sv_forge/` directories, with Soccentric / Sandesh Ghimire copyright headers; module/entity names remain stable. See [docs/systemverilog-port.md](docs/systemverilog-port.md).
+
 ## Repository layout
 
 - `ip/` — standalone, reusable IP catalog. Each core keeps its own sources and

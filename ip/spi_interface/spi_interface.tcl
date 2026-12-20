@@ -1,9 +1,9 @@
 proc make_ip {ip_name} {
-   set file_list [list  "sck_logic.vhd" \
-                        "spi_interface.vhd" \
-                        "spi_rcv_shift_reg.vhd" \
-                        "spi_xmit_shift_reg.vhd" \
-                        "upcnt5.vhd" ]
+   set file_list [list  "sv_forge/spi_clock_maestro.sv" \
+                        "sv_forge/spi_conversation_bridge.sv" \
+                        "sv_forge/spi_receiver_snake.sv" \
+                        "sv_forge/spi_transmitter_snake.sv" \
+                        "sv_forge/quinary_counter.sv" ]
    create_project $ip_name . -force
    set proj_dir [get_property directory [current_project]]
    set proj_name [get_projects $ip_name]

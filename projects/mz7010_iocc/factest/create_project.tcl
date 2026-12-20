@@ -25,8 +25,8 @@ if {[string match -nocase "yes" $clean]} {
    custom_create_project ${board}_${project} $projects_folder $scriptdir
    
    # Set synthesis language for project
-   # Can be set to either VHDL or Verilog
-   set synth_lang VHDL
+   # SystemVerilog/Verilog is used by all HDL sources
+   set synth_lang Verilog
    puts ""
    puts "***** Setting synthesis language for project to ${synth_lang}..."
    set_property target_language ${synth_lang} [current_project]
@@ -87,13 +87,8 @@ if {[string match -nocase "yes" $clean]} {
    puts ""
    puts "***** Creating top level HDL wrapper for design and adding to project..."
    make_wrapper -files [get_files ${projects_folder}/${board}_${project}.srcs/sources_1/bd/${board}_${project}/${board}_${project}.bd] -top
-   # Fetch the synthesis language setting for the project and add the corresponding file to the project
-   # The synthesis language can be set to either VHDL (<>.vhd file) or Verilog (<>.v file)
-   if { {VHDL} == [get_property target_language [current_project]] } {
-      add_files -norecurse ${projects_folder}/${board}_${project}.srcs/sources_1/bd/${board}_${project}/hdl/${board}_${project}_wrapper.vhd
-   } else {
-      add_files -norecurse ${projects_folder}/${board}_${project}.srcs/sources_1/bd/${board}_${project}/hdl/${board}_${project}_wrapper.v
-   }
+   # Add the generated Verilog wrapper for the SystemVerilog project
+   add_files -norecurse ${projects_folder}/${board}_${project}.srcs/sources_1/bd/${board}_${project}/hdl/${board}_${project}_wrapper.v
    
    # Add Vitis directives
    #~ puts ""

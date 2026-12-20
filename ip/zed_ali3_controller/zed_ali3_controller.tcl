@@ -3,9 +3,9 @@ proc make_ip {ip_name} {
    # Collect the names of the HDL source files that are used by this IP here.
    set file_list [list  "hdl/verilog/synchro.v" \
                         "hdl/verilog/zed_ali3_controller_core.v" \
-                        "hdl/vhdl/clock_generator_pll_7_to_1_diff_sdr.vhd" \
-                        "hdl/vhdl/serdes_7_to_1_diff_sdr.vhd" \
-                        "hdl/vhdl/zed_ali3_controller.vhd" ]
+                        "hdl/sv_forge/seven_to_one_clock_pll.sv" \
+                        "hdl/sv_forge/seven_to_one_serdes.sv" \
+                        "hdl/sv_forge/ali3_controller_top.sv" ]
    
    # Create a new Vivado project for this IP and add the source files.
    create_project $ip_name . -force

@@ -2,7 +2,7 @@ proc make_ip {ip_name} {
 
    # Collect the names of the HDL source files that are used by this IP here.
    set file_list [list  "hdl/verilog/timing.v" \
-                        "hdl/vhdl/vtiming_gen.vhd" ]
+                        "hdl/sv_forge/raster_timing_architect.sv" ]
    
    # Create a new Vivado project for this IP and add the source files.
    create_project $ip_name . -force

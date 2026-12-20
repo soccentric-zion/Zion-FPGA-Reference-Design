@@ -2,8 +2,8 @@ proc make_ip {ip_name} {
 
    # Collect the names of the HDL source files that are used by this IP here.
    set file_list [list  "hdl/verilog/PWM_Controller_Int.v" \
-                  "hdl/vhdl/PWM_w_Int.vhd" \
-                  "hdl/vhdl/PWM_w_Int_S00_AXI.vhd" ]
+                  "hdl/sv_forge/pwm_pulse_sculptor.sv" \
+                  "hdl/sv_forge/pwm_axi_register_bank.sv" ]
    
    # Create a new Vivado project for this IP and add the source files.
    create_project $ip_name . -force
@@ -45,7 +45,7 @@ proc make_ip {ip_name} {
    set_property is_include false [ipx::get_files misc/custom_logo.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
    
    # Create the port map assignments for this IP core.
-   ipx::add_ports_from_hdl [ipx::current_core] -top_level_hdl_file hdl/vhdl/PWM_w_Int.vhd -top_module_name PWM_w_Int
+   ipx::add_ports_from_hdl [ipx::current_core] -top_level_hdl_file hdl/sv_forge/pwm_pulse_sculptor.sv -top_module_name PWM_w_Int
    ipx::infer_bus_interface Interrupt_out xilinx.com:signal:interrupt_rtl:1.0 [ipx::current_core]
    
    # Generate the XGUI files to accompany this IP core.
