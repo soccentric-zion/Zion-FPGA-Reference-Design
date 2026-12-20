@@ -104,15 +104,15 @@ proc create_hier_cell_interrupt_concat { parentCell nameHier } {
 proc custom_add_ali3_display_kit {project projects_folder scriptdir} {
 
    # add selection for proper xdc based on needs
-   import_files -fileset constrs_1 -norecurse $boards_folder/pz7015_fmc2/pz7015_fmc2_ali3_pmod.xdc
+   import_files -fileset constrs_1 -norecurse [file join [file dirname $scriptdir] projects pz7015_fmc2 base pz7015_fmc2_ali3_pmod.xdc]
 
 }
 
 proc custom_add_user_io {project projects_folder scriptdir} {
 
    # add selection for proper xdc based on needs
-   import_files -fileset constrs_1 -norecurse $boards_folder/pz7015_fmc2/pz7015_fmc2_user_io.xdc
-   import_files -fileset constrs_1 -norecurse $boards_folder/pz7015_fmc2/pz7015_fmc2_i2c.xdc
+   import_files -fileset constrs_1 -norecurse [file join [file dirname $scriptdir] projects pz7015_fmc2 base pz7015_fmc2_user_io.xdc]
+   import_files -fileset constrs_1 -norecurse [file join [file dirname $scriptdir] projects pz7015_fmc2 base pz7015_fmc2_i2c.xdc]
 
 }
 

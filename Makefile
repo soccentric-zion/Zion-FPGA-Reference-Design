@@ -8,6 +8,11 @@
 #   make bitstream BOARD=kv260        project + synth/impl -> build/kv260/zion_kv260.{bit,bit.bin,xsa}
 #   make bitstream                    both boards
 #   make sim                          run the synchronizer testbench in XSim
+#   make hdl-project HDL_BOARD=<b> HDL_PROJECT=<v>  build one migrated HDL project
+#   make hdl-all                      build every migrated HDL board/variant
+#   make all-boards                   build Zion carriers + every migrated HDL project
+#   make boards                       list every buildable board/project
+#   make check-boards                 validate all board/project definitions
 #   make lint                         static checks that work without Vivado
 
 BOARDS          := kr260 kv260
@@ -34,11 +39,14 @@ VIVADO_BATCH    := $(VIVADO) -mode batch -nojournal -nolog -notrace
 PYTHON          ?= python3
 TCLSH           ?= $(shell command -v tclsh 2>/dev/null)
 FORCE           ?= 0
+# Every migrated HDL project under projects/<board>/<variant>/ with a
+# create_project.tcl is buildable via scripts/create_hdl_project.tcl.
+HDL_PROJECTS    ?= $(sort $(patsubst projects/%/create_project.tcl,%,$(wildcard projects/*/*/create_project.tcl)))
 LINT_SOURCES    := $(shell find scripts ip projects -type f \( -name '*.tcl' -o -name '*.xdc' \) | sort)
 
 export VIVADO_VERSION_OVERRIDE
 
-.PHONY: all build project bitstream sim lint check-vivado check-board hdl-project clean help
+.PHONY: all build project bitstream sim lint check-vivado check-board check-boards check-hdl-project boards hdl-project hdl-all all-boards clean help
 
 .DEFAULT_GOAL := help
 
@@ -68,6 +76,16 @@ check-board:
 		esac; \
 	done
 
+# Validate every board/project definition without needing Vivado.
+check-boards:
+	@$(PYTHON) scripts/check_boards.py
+
+# List every buildable board/project.
+boards:
+	@echo "Zion carrier boards: $(BOARDS)"
+	@echo "Migrated HDL projects ($(words $(HDL_PROJECTS))):"
+	@for p in $(HDL_PROJECTS); do echo "  $$p"; done
+
 # Creating a project with -force throws away the existing one, and with it any
 # synth/impl result, so an existing project is reused unless FORCE=1.
 project: check-board check-vivado
@@ -96,14 +114,31 @@ sim: check-vivado
 # Example: make hdl-project HDL_BOARD=u96v2_sbc HDL_PROJECT=base
 HDL_BOARD   ?=
 HDL_PROJECT ?=
-hdl-project: check-vivado
+check-hdl-project:
 	@test -n "$(HDL_BOARD)" -a -n "$(HDL_PROJECT)" || { \
 		echo "ERROR: set HDL_BOARD and HDL_PROJECT (e.g. HDL_BOARD=u96v2_sbc HDL_PROJECT=base)"; exit 1; }
+	@test -f "projects/$(HDL_BOARD)/$(HDL_PROJECT)/create_project.tcl" || { \
+		echo "ERROR: unknown HDL project '$(HDL_BOARD)/$(HDL_PROJECT)'; run 'make boards' to list them"; exit 1; }
+
+hdl-project: check-hdl-project check-vivado
 	@echo "==> hdl project $(HDL_BOARD)/$(HDL_PROJECT)"
 	@$(VIVADO_BATCH) -source scripts/create_hdl_project.tcl -tclargs $(HDL_BOARD) $(HDL_PROJECT) || exit 1
 
+# Build every migrated HDL project discovered under projects/<board>/<variant>/.
+hdl-all: check-boards check-vivado
+	@for p in $(HDL_PROJECTS); do \
+		board=$${p%/*}; project=$${p#*/}; \
+		echo "==> hdl project $$board/$$project"; \
+		$(VIVADO_BATCH) -source scripts/create_hdl_project.tcl -tclargs $$board $$project || exit 1; \
+	done
+
+# Build everything: both Zion carriers and every migrated HDL board/variant.
+all-boards: bitstream hdl-all
+
 # Static checks that do not need Vivado: this is what CI can actually run.
 lint:
+	@echo "==> board/project definitions"
+	@$(PYTHON) scripts/check_boards.py
 	@echo "==> tcl/xdc syntax"
 	@if [ -n "$(TCLSH)" ]; then \
 		$(TCLSH) scripts/lint.tcl $(LINT_SOURCES); \
@@ -132,7 +167,11 @@ help:
 	@echo "  make bitstream [BOARD=kr260|kv260]  Build .bit + .bit.bin + .xsa into build/<board>/ (default: both)"
 	@echo "  make sim                            Run the synchronizer testbench (needs Vivado XSim)"
 	@echo "  make hdl-project HDL_BOARD=<b> HDL_PROJECT=<v>  Build a migrated hdl reference project"
-	@echo "  make lint                           Static checks on all Tcl/XDC and herdr.sh (no Vivado)"
+	@echo "  make hdl-all                        Build every migrated HDL project (all boards/variants)"
+	@echo "  make all-boards                     Build both Zion carriers and all migrated HDL projects"
+	@echo "  make boards                         List every buildable board/project"
+	@echo "  make check-boards                   Validate all board/project definitions (no Vivado)"
+	@echo "  make lint                           Static checks on all boards, Tcl/XDC and herdr.sh (no Vivado)"
 	@echo "  make clean                          Remove build/ and Vivado scratch files"
 	@echo "  make help                           Show this help"
 	@echo ""

@@ -61,10 +61,15 @@ Vivado **2025.2**, and only that version. It matches the AMD `rel-v2025.2` layer
 make help                      # list targets
 make build                     # CI entry point: prints a message, builds nothing
 make sim                       # run tb/zion_gpio_sync_tb.v in XSim (needs Vivado)
-make lint                      # static checks on the Tcl/XDC and herdr.sh (no Vivado needed)
+make lint                      # static checks on all boards, Tcl/XDC and herdr.sh (no Vivado needed)
+make boards                    # list every buildable board/project (2 Zion carriers + 25 HDL projects)
+make check-boards              # validate every board/project definition (no Vivado needed)
 make project   BOARD=kr260     # create build/kr260/project/zion_kr260.xpr
 make bitstream BOARD=kv260     # project + build -> build/kv260/zion_kv260.{bit,bit.bin,xsa}
 make bitstream                 # both boards (BOARD defaults to "kr260 kv260")
+make hdl-project HDL_BOARD=u96v2_sbc HDL_PROJECT=base  # build one migrated HDL project
+make hdl-all                   # build every migrated HDL board/variant
+make all-boards                # build both Zion carriers and every migrated HDL project
 make clean                     # remove build/ and Vivado scratch files
 ```
 

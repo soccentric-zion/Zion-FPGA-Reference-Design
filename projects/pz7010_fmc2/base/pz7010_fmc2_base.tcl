@@ -104,8 +104,8 @@ proc create_hier_cell_interrupt_concat { parentCell nameHier } {
 proc custom_add_user_io {project projects_folder scriptdir} {
 
    # add selection for proper xdc based on needs
-   import_files -fileset constrs_1 -norecurse $boards_folder/PZ7010_FMC2/PZ7010_FMC2_user_io.xdc
-   import_files -fileset constrs_1 -norecurse $boards_folder/PZ7010_FMC2/PZ7010_FMC2_i2c.xdc
+   import_files -fileset constrs_1 -norecurse [file join [file dirname $scriptdir] projects pz7010_fmc2 base pz7010_fmc2_user_io.xdc]
+   import_files -fileset constrs_1 -norecurse [file join [file dirname $scriptdir] projects pz7010_fmc2 base pz7010_fmc2_i2c.xdc]
 
 }
 

@@ -39,3 +39,26 @@ vivado -mode batch -source scripts/create_hdl_project.tcl -tclargs u96v2_sbc bas
 
 The migrated hdl designs rely on the `custom-tria` board definition files from
 the original hdl flow; install those board files in Vivado before building them.
+
+## Build all boards
+
+List every migrated board/variant and validate its project files without Vivado:
+
+```sh
+make boards
+make check-boards
+```
+
+Build one, all migrated HDL projects, or everything (Zion KR260/KV260 bitstreams
+plus all 25 migrated HDL board/variant projects):
+
+```sh
+make hdl-project HDL_BOARD=u96v2_sbc HDL_PROJECT=base
+make hdl-all
+make all-boards
+```
+
+`HDL_PROJECTS` is discovered from `projects/*/*/create_project.tcl`, so every
+board/variant directory with a `create_project.tcl` is included in `make
+hdl-all`, `make all-boards` and `make check-boards`. `make lint` also runs
+`scripts/check_boards.py`.
