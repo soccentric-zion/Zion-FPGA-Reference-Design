@@ -56,16 +56,18 @@ if {[catch {set_property STEPS.WRITE_BITSTREAM.ARGS.BIN_FILE true [get_runs impl
 
 # A run counts as good only when it reached the step we care about with no
 # errors; PROGRESS alone also reports 100% for a run that finished with
-# failed DRCs or partially-written outputs.
-proc check_run {run expected} {
+# failed DRCs or partially-written outputs. $step is the Vivado step name:
+# the STATUS property reads "<step> Complete!" ("synth_design Complete!",
+# "write_bitstream Complete!"), not "Synthesis Complete" (ISSUE-17).
+proc check_run {run step} {
     set progress [get_property PROGRESS [get_runs $run]]
     set status   [get_property STATUS   [get_runs $run]]
     puts "INFO: $run: $status ($progress)"
     if {$progress ne "100%"} {
         vz_die "$run did not complete (status: $status, progress: $progress)"
     }
-    if {[string first $expected $status] < 0} {
-        vz_die "$run stopped at '$status' instead of '$expected'"
+    if {![string match "*${step} Complete*" $status]} {
+        vz_die "$run stopped at '$status' instead of '$step Complete'"
     }
     # Not every Vivado release exposes this run property; only fail when it is
     # available and non-zero.
@@ -80,7 +82,7 @@ proc check_run {run expected} {
 reset_run synth_1
 launch_runs synth_1 -jobs $jobs
 wait_on_run synth_1
-check_run synth_1 "Synthesis Complete"
+check_run synth_1 "synth_design"
 
 # ---- Implementation + bitstream -----------------------------------------------
 # impl_1 is reset as well: synthesizing into a stale implementation is the main
@@ -88,7 +90,7 @@ check_run synth_1 "Synthesis Complete"
 reset_run impl_1
 launch_runs impl_1 -to_step write_bitstream -jobs $jobs
 wait_on_run impl_1
-check_run impl_1 "write_bitstream Complete"
+check_run impl_1 "write_bitstream"
 
 open_run impl_1
 

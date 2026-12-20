@@ -15,8 +15,10 @@
 #                         ch2: 4-bit input   <- zion_gpio_sync_0 (gpio_in[3:0])
 #                         interrupt enabled
 #   axi_intc_0          AXI Interrupt Controller, level-sensitive output
-#   xlconst_gpio_zero   ties the unused gpio_io_i of the output-only ch1
 #   zion_gpio_sync_0    rtl/zion_gpio_sync.v, 2-FF sync of the async PMOD inputs
+#
+# Channel 1 is configured all-outputs (C_ALL_OUTPUTS=1), so the IP has no
+# gpio_io_i port at all: there is nothing to tie off (ISSUE-17).
 #
 # Address map (see docs/address-map.md, keep both in sync):
 #   0xA000_0000  reserved for the future Zion "ZION" AXI register block
@@ -100,11 +102,6 @@ proc create_zion_bd {} {
         CONFIG.C_IRQ_IS_LEVEL {1} \
     ] $intc
 
-    # Channel 1 is output-only, so its input port is unused; tie it off to keep
-    # the design-rule checker quiet.
-    set gpio_zero [create_bd_cell -type ip -vlnv xilinx.com:ip:xlconstant xlconst_gpio_zero]
-    set_property -dict [list CONFIG.CONST_WIDTH {4} CONFIG.CONST_VAL {0}] $gpio_zero
-
     # ---- External ports -----------------------------------------------------
     set gpio_out [create_bd_port -dir O -from 3 -to 0 gpio_out]
     set gpio_in  [create_bd_port -dir I -from 3 -to 0 gpio_in]
@@ -136,7 +133,6 @@ proc create_zion_bd {} {
 
     # ---- GPIO pins ----------------------------------------------------------
     connect_bd_net [get_bd_pins axi_gpio_0/gpio_io_o]  $gpio_out
-    connect_bd_net [get_bd_pins axi_gpio_0/gpio_io_i]  [get_bd_pins xlconst_gpio_zero/dout]
     connect_bd_net $gpio_in [get_bd_pins zion_gpio_sync_0/async_i]
     connect_bd_net [get_bd_pins zion_gpio_sync_0/sync_o] \
         [get_bd_pins axi_gpio_0/gpio2_io_i]

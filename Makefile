@@ -32,7 +32,7 @@ build:
 check-vivado:
 	@command -v $(VIVADO) >/dev/null 2>&1 || { \
 		echo "ERROR: '$(VIVADO)' not found on PATH (need Vivado $(VIVADO_VERSION))"; exit 1; }
-	@have=$$($(VIVADO) -version 2>&1 | sed -n 's/^Vivado \(v[0-9][0-9.]*\).*/\1/p' | head -n 1); \
+	@have=$$($(VIVADO) -version 2>&1 | sed -n 's/^[[:space:]]*[Vv]ivado[[:space:]][[:space:]]*v\{0,1\}\([0-9][0-9.]*\).*/v\1/p' | head -n 1); \
 	if [ -z "$$have" ]; then \
 		echo "ERROR: could not parse '$(VIVADO) -version' (need Vivado $(VIVADO_VERSION))"; exit 1; \
 	fi; \

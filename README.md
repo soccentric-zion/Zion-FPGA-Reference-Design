@@ -6,28 +6,28 @@ Zion-FPGA-Reference-Design holds the programmable-logic (PL) reference design fo
 
 ## Feature Status
 
-| # | Name / Description | Implemented? | Test Coverage? | Manual Test |
-|---:|---|---|---|---|
-| 1 | Block design script: PS (Kria SOM preset), proc reset, SmartConnect, AXI GPIO, AXI INTC, input synchronizer | Written, not yet built in Vivado | `make lint` (Tcl completeness) | [ ] Run `make project` in Vivado 2025.2 |
-| 2 | Interrupt routing: GPIO -> AXI INTC -> `pl_ps_irq0[0]` (SPI 89 / GIC ID 121) | Written, not yet built | None | [ ] Check the IRQ on the APU (Linux) and on the RPU |
-| 3 | Project creation for KR260 / KV260 with a carrier-aware SOM board part and carrier connections | Written, not yet run | `make lint` | [ ] `make project BOARD=kr260` and `BOARD=kv260` |
-| 4 | Vivado version gate (exactly 2025.2) in the Makefile and the Tcl helper | Written | Makefile path exercised with a stub `vivado` | [ ] Confirm the check passes under 2025.2 |
-| 5 | Build: synth -> impl -> `.bit` + `.bit.bin` + `.xsa` in `build/<board>/`, failing on a bad run | Written, not yet run | None | [ ] `make bitstream` produces all three files per board |
-| 6 | Shared PMOD constraints (`pmod_common.xdc`) | Written; KV260 pin set verified against AMD's KV260/Kria-PYNQ constraints | None | [ ] Confirm physical header pin order on hardware |
-| 7 | KR260 pin constraints (PMOD1) | Written, pins are a guess (TBD) | None | [ ] Check against the AMD KR260 XDC / schematic |
-| 8 | Address map, register offsets and IRQ documentation for HAL / device tree | Written | None | [ ] Compare with the SDT / `lopper` output from the XSA |
-| 9 | Asynchronous-input synchronizer on `gpio_in` | Written, not yet built | None | [ ] Confirm the interrupt latency/behaviour on hardware |
-| 10 | Tagged releases with `.bit` + `.bit.bin` + `.xsa` per board | Not done yet | None | [ ] First release |
-| 11 | meta-zion recipe that fetches release outputs | Not done yet | None | [ ] Recipe added in meta-zion |
-| 12 | Zion-HAL "ZION" AXI register block (`platform_zynq.h` contract) | Not done yet | None | [ ] Future custom IP |
-| 13 | Self-checking testbench for the input synchronizer (`make sim`) | Written, not yet run (no simulator in CI) | `tb/zion_gpio_sync_tb.v` | [ ] `make sim` passes under 2025.2 |
+|   # | Name / Description                                                                                          | Implemented?                                                              | Test Coverage?                               | Manual Test                                             |
+| --: | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------- |
+|   1 | Block design script: PS (Kria SOM preset), proc reset, SmartConnect, AXI GPIO, AXI INTC, input synchronizer | Written, not yet built in Vivado                                          | `make lint` (Tcl completeness)               | [ ] Run `make project` in Vivado 2025.2                 |
+|   2 | Interrupt routing: GPIO -> AXI INTC -> `pl_ps_irq0[0]` (SPI 89 / GIC ID 121)                                | Written, not yet built                                                    | None                                         | [ ] Check the IRQ on the APU (Linux) and on the RPU     |
+|   3 | Project creation for KR260 / KV260 with a carrier-aware SOM board part and carrier connections              | Written, not yet run                                                      | `make lint`                                  | [ ] `make project BOARD=kr260` and `BOARD=kv260`        |
+|   4 | Vivado version gate (exactly 2025.2) in the Makefile and the Tcl helper                                     | Written                                                                   | Makefile path exercised with a stub `vivado` | [ ] Confirm the check passes under 2025.2               |
+|   5 | Build: synth -> impl -> `.bit` + `.bit.bin` + `.xsa` in `build/<board>/`, failing on a bad run              | Written, not yet run                                                      | None                                         | [ ] `make bitstream` produces all three files per board |
+|   6 | Shared PMOD constraints (`pmod_common.xdc`)                                                                 | Written; KV260 pin set verified against AMD's KV260/Kria-PYNQ constraints | None                                         | [ ] Confirm physical header pin order on hardware       |
+|   7 | KR260 pin constraints (PMOD1)                                                                               | Written, pins are a guess (TBD)                                           | None                                         | [ ] Check against the AMD KR260 XDC / schematic         |
+|   8 | Address map, register offsets and IRQ documentation for HAL / device tree                                   | Written                                                                   | None                                         | [ ] Compare with the SDT / `lopper` output from the XSA |
+|   9 | Asynchronous-input synchronizer on `gpio_in`                                                                | Written, not yet built                                                    | None                                         | [ ] Confirm the interrupt latency/behaviour on hardware |
+|  10 | Tagged releases with `.bit` + `.bit.bin` + `.xsa` per board                                                 | Not done yet                                                              | None                                         | [ ] First release                                       |
+|  11 | meta-zion recipe that fetches release outputs                                                               | Not done yet                                                              | None                                         | [ ] Recipe added in meta-zion                           |
+|  12 | Zion-HAL "ZION" AXI register block (`platform_zynq.h` contract)                                             | Not done yet                                                              | None                                         | [ ] Future custom IP                                    |
+|  13 | Self-checking testbench for the input synchronizer (`make sim`)                                             | Written, not yet run (no simulator in CI)                                 | `tb/zion_gpio_sync_tb.v`                     | [ ] `make sim` passes under 2025.2                      |
 
 ## Boards
 
-| Board | SOM | Part | Pins used | Constraints |
-|---|---|---|---|---|
-| KR260 Robotics Starter Kit | K26 | `xck26-sfvc784-2LV-c` | PMOD1, 8 pins (TBD: check) | `constraints/kr260.xdc` |
-| KV260 Vision AI Starter Kit | K26 | `xck26-sfvc784-2LV-c` | PMOD J2, 8 pins | `constraints/kv260.xdc` |
+| Board                       | SOM | Part                  | Pins used                  | Constraints             |
+| --------------------------- | --- | --------------------- | -------------------------- | ----------------------- |
+| KR260 Robotics Starter Kit  | K26 | `xck26-sfvc784-2LV-c` | PMOD1, 8 pins (TBD: check) | `constraints/kr260.xdc` |
+| KV260 Vision AI Starter Kit | K26 | `xck26-sfvc784-2LV-c` | PMOD J2, 8 pins            | `constraints/kv260.xdc` |
 
 The block design and address map are the same on both boards. Only the constraints and the SOM/carrier board parts in `create_project.tcl` differ. The project picks the newest installed carrier-aware SOM board part (`kv260_som` or `kr260_som`) and falls back, with a warning, to the generic production `k26c` SOM part, which carries the SOM preset but no carrier PS presets. Vivado's board store must have the corresponding files installed.
 
@@ -75,3 +75,5 @@ meta-zion already has `zion-fpga-loader`. At boot it loads `/lib/firmware/zion.b
 - Only `M_AXI_HPM0_FPD` is used. There is no HPM0_LPD path for low-latency RPU access, no DMA, and no PL-to-PS data path.
 - The design does not yet provide the "ZION" AXI register block that Zion-HAL's PS-PL backend expects, so `0xA000_0000`/`0xA001_0000` are reserved and unused.
 - The synchronizer testbench (`make sim`) has not been run yet; nothing else in the design has a testbench, because a PS + soft-IP block design has nothing to simulate without the PS models.
+
+use this docker image to build and test gusanagy/xilinx-vivado:2024.1-x11
