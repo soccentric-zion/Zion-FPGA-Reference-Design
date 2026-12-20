@@ -1,6 +1,6 @@
 # Address map and interrupts
 
-Source of truth: `bd/zion_bd.tcl`. Keep this file in sync with it. Same map on
+Source of truth: `projects/zion/bd/zion_bd.tcl`. Keep this file in sync with it. Same map on
 KR260 and KV260; only the pin constraints differ.
 
 **Status:** designed, not yet built in Vivado or checked on hardware.
@@ -36,10 +36,10 @@ through the PS interconnect. The RPU's lower-latency path to the PL is
 
 | Channel | Width | Direction | Port            | Pins                                   |
 |---------|-------|-----------|-----------------|----------------------------------------|
-| 1       | 4     | output    | `gpio_out[3:0]` | PMOD, see `constraints/pmod_common.xdc` |
-| 2       | 4     | input     | `gpio_in[3:0]`  | PMOD, see `constraints/pmod_common.xdc` |
+| 1       | 4     | output    | `gpio_out[3:0]` | PMOD, see `projects/zion/constraints/pmod_common.xdc` |
+| 2       | 4     | input     | `gpio_in[3:0]`  | PMOD, see `projects/zion/constraints/pmod_common.xdc` |
 
-Channel 2 is retimed by `rtl/zion_gpio_sync.v` (two flops in `pl_clk0`) before it
+Channel 2 is retimed by `projects/zion/rtl/zion_gpio_sync.v` (two flops in `pl_clk0`) before it
 reaches the GPIO, so a change is visible two clocks (20 ns) later.
 
 AXI GPIO register offsets (PG144), verified against the IP:

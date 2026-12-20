@@ -2,7 +2,23 @@
 
 ## Project Summary
 
-Zion-FPGA-Reference-Design holds the programmable-logic (PL) reference design for Zion on the AMD Kria K26 SOM, for both the KR260 and the KV260 carrier boards. It is a small, scripted Vivado design. The block design (`bd/zion_bd.tcl`) has a Zynq UltraScale+ PS configured from the Kria SOM board preset, a processor system reset, an AXI SmartConnect, an AXI GPIO (4 outputs, 4 inputs with interrupt), a two-flop synchronizer (`rtl/zion_gpio_sync.v`) on the asynchronous PMOD inputs, and an AXI interrupt controller whose output goes to the PS on `pl_ps_irq0[0]`. The APU GIC and the RPU GIC both receive that interrupt, so either Linux or the R5 firmware can own the peripherals. Shared pin constraints live in `constraints/pmod_common.xdc`; the per-board files hold only board-specific content. `scripts/create_project.tcl` creates one project per board and `scripts/build.tcl` runs synthesis, implementation and bitstream generation, then exports a fixed XSA that includes the bitstream. The AXI address map, register offsets and interrupt numbers that Zion-HAL, Zion-RPU and the device tree need are in [docs/address-map.md](docs/address-map.md). Nothing here has been run in Vivado yet: the Tcl has only had a static check (`make lint`), and the KR260 pin assignments still need checking against AMD's carrier documentation. CI cannot build this repository because Vivado is not installed there, so `make build` only prints a message and `make lint` is the only target CI can meaningfully run. Bitstreams are built by hand and attached to tagged releases. Open review findings are tracked in [issues.md](issues.md).
+Zion-FPGA-Reference-Design holds the programmable-logic (PL) reference design for Zion on the AMD Kria K26 SOM, for both the KR260 and the KV260 carrier boards. It is a small, scripted Vivado design. The block design (`projects/zion/bd/zion_bd.tcl`) has a Zynq UltraScale+ PS configured from the Kria SOM board preset, a processor system reset, an AXI SmartConnect, an AXI GPIO (4 outputs, 4 inputs with interrupt), a two-flop synchronizer (`projects/zion/rtl/zion_gpio_sync.v`) on the asynchronous PMOD inputs, and an AXI interrupt controller whose output goes to the PS on `pl_ps_irq0[0]`. The APU GIC and the RPU GIC both receive that interrupt, so either Linux or the R5 firmware can own the peripherals. Shared pin constraints live in `projects/zion/constraints/pmod_common.xdc`; the per-board files hold only board-specific content. `scripts/create_project.tcl` creates one project per board and `scripts/build.tcl` runs synthesis, implementation and bitstream generation, then exports a fixed XSA that includes the bitstream. The AXI address map, register offsets and interrupt numbers that Zion-HAL, Zion-RPU and the device tree need are in [docs/address-map.md](docs/address-map.md). Nothing here has been run in Vivado yet: the Tcl has only had a static check (`make lint`), and the KR260 pin assignments still need checking against AMD's carrier documentation. CI cannot build this repository because Vivado is not installed there, so `make build` only prints a message and `make lint` is the only target CI can meaningfully run. Bitstreams are built by hand and attached to tagged releases. Open review findings are tracked in [issues.md](issues.md).
+
+
+## Repository layout
+
+- `ip/` — standalone, reusable IP catalog. Each core keeps its own sources and
+  metadata; nothing here belongs to a project. See `ip/README.md`.
+- `projects/` — one directory per Vivado project. The Kria K26 design lives in
+  `projects/zion/`; the migrated hdl reference designs live under
+  `projects/<board>/<variant>/`. Each project has an `ip.list` naming the catalog
+  IP it uses (empty if it only uses AMD catalog IP).
+- `scripts/` — project creation, build, simulation and lint helpers shared by
+  the repository. `scripts/create_hdl_project.tcl` runs one migrated hdl project.
+- `docs/` — address maps and integration notes.
+
+Only the IP listed in a project's `ip.list` is added to that project; the full
+`ip/` catalog is never added wholesale.
 
 ## Feature Status
 
@@ -20,14 +36,14 @@ Zion-FPGA-Reference-Design holds the programmable-logic (PL) reference design fo
 |  10 | Tagged releases with `.bit` + `.bit.bin` + `.xsa` per board                                                 | Not done yet                                                              | None                                         | [ ] First release                                       |
 |  11 | meta-zion recipe that fetches release outputs                                                               | Not done yet                                                              | None                                         | [ ] Recipe added in meta-zion                           |
 |  12 | Zion-HAL "ZION" AXI register block (`platform_zynq.h` contract)                                             | Not done yet                                                              | None                                         | [ ] Future custom IP                                    |
-|  13 | Self-checking testbench for the input synchronizer (`make sim`)                                             | Written, not yet run (no simulator in CI)                                 | `tb/zion_gpio_sync_tb.v`                     | [ ] `make sim` passes under 2025.2                      |
+|  13 | Self-checking testbench for the input synchronizer (`make sim`)                                             | Written, not yet run (no simulator in CI)                                 | `projects/zion/tb/zion_gpio_sync_tb.v`                     | [ ] `make sim` passes under 2025.2                      |
 
 ## Boards
 
 | Board                       | SOM | Part                  | Pins used                  | Constraints             |
 | --------------------------- | --- | --------------------- | -------------------------- | ----------------------- |
-| KR260 Robotics Starter Kit  | K26 | `xck26-sfvc784-2LV-c` | PMOD1, 8 pins (TBD: check) | `constraints/kr260.xdc` |
-| KV260 Vision AI Starter Kit | K26 | `xck26-sfvc784-2LV-c` | PMOD J2, 8 pins            | `constraints/kv260.xdc` |
+| KR260 Robotics Starter Kit  | K26 | `xck26-sfvc784-2LV-c` | PMOD1, 8 pins (TBD: check) | `projects/zion/constraints/kr260.xdc` |
+| KV260 Vision AI Starter Kit | K26 | `xck26-sfvc784-2LV-c` | PMOD J2, 8 pins            | `projects/zion/constraints/kv260.xdc` |
 
 The block design and address map are the same on both boards. Only the constraints and the SOM/carrier board parts in `create_project.tcl` differ. The project picks the newest installed carrier-aware SOM board part (`kv260_som` or `kr260_som`) and falls back, with a warning, to the generic production `k26c` SOM part, which carries the SOM preset but no carrier PS presets. Vivado's board store must have the corresponding files installed.
 
@@ -68,7 +84,7 @@ meta-zion already has `zion-fpga-loader`. At boot it loads `/lib/firmware/zion.b
 ## Limitations
 
 - Not yet built in Vivado. The Tcl has only had a static check (`make lint`). PS `CONFIG.*` property names and IP parameter names may need small fixes on the first real run.
-- KR260 pins are an unconfirmed assumption (same SOM240_1 signals as the KV260 PMOD). The KV260 pin set is verified against AMD's published KV260 constraints, but the mapping from GPIO bit to physical header pin has not been checked on either board. See the notes in `constraints/`.
+- KR260 pins are an unconfirmed assumption (same SOM240_1 signals as the KV260 PMOD). The KV260 pin set is verified against AMD's published KV260 constraints, but the mapping from GPIO bit to physical header pin has not been checked on either board. See the notes in `projects/zion/constraints/`.
 - The board-part revision is not pinned. The newest installed SOM / carrier part is used, and the carrier connection string is built from the carrier part's revision.
 - The design relies on a carrier-aware Kria SOM board part for carrier PS presets; with the `k26c` fallback the exported XSA describes fewer PS peripherals than the BSP device tree enables (the build warns about it).
 - The interrupt reaches both the APU and RPU GICs. The software side must make sure only one of them enables it (see [docs/address-map.md](docs/address-map.md)).

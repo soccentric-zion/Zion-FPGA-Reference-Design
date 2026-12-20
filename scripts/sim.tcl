@@ -4,8 +4,9 @@
 #   vivado -mode batch -source scripts/sim.tcl
 #
 # Builds a throw-away simulation project under build/sim/, runs
-# tb/zion_gpio_sync_tb.v against rtl/zion_gpio_sync.v and fails the run when the
-# testbench reports a mismatch ($fatal) or Vivado prints an error.
+# projects/zion/tb/zion_gpio_sync_tb.v against
+# projects/zion/rtl/zion_gpio_sync.v and fails the run when the testbench
+# reports a mismatch ($fatal) or Vivado prints an error.
 #
 # The simulation project is separate from the board projects: it needs no board
 # part, no IP and no bitstream, so it can run on any Vivado 2025.2 install.
@@ -18,8 +19,9 @@ if {[llength $argv] != 0} {
     exit 1
 }
 
-set script_dir [file dirname [file normalize [info script]]]
-set repo_root  [file dirname $script_dir]
+set script_dir  [file dirname [file normalize [info script]]]
+set repo_root   [file dirname $script_dir]
+set project_dir [file join $repo_root projects zion]
 
 source [file join $script_dir vivado_common.tcl]
 vz_require_version $required_version
@@ -32,8 +34,8 @@ file mkdir $sim_dir
 create_project -force zion_sim $proj_dir -part $part
 set_property target_language Verilog [current_project]
 
-add_files -fileset sources_1 -norecurse [file join $repo_root rtl zion_gpio_sync.v]
-add_files -fileset sim_1     -norecurse [file join $repo_root tb  zion_gpio_sync_tb.v]
+add_files -fileset sources_1 -norecurse [file join $project_dir rtl zion_gpio_sync.v]
+add_files -fileset sim_1     -norecurse [file join $project_dir tb  zion_gpio_sync_tb.v]
 set_property top zion_gpio_sync_tb [get_filesets sim_1]
 update_compile_order -fileset sim_1
 

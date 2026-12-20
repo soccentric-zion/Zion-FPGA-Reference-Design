@@ -1,7 +1,7 @@
 # vivado_common.tcl — helpers shared by the Zion Vivado scripts.
 #
 # Sourced by scripts/create_project.tcl and scripts/build.tcl (and used by
-# bd/zion_bd.tcl through them). Deliberately free of IP or board knowledge so it
+# projects/zion/bd/zion_bd.tcl through them). Deliberately free of IP or board knowledge so it
 # is also usable from a plain `vivado -mode batch` session.
 
 # Print an error and stop the batch run with a non-zero exit status.

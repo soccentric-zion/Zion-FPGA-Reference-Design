@@ -13,13 +13,32 @@
 BOARDS          := kr260 kv260
 BOARD           ?= $(BOARDS)
 JOBS            ?= 4
-VIVADO          ?= vivado
+
+# Prefer a native Vivado on PATH. When none is installed but Docker is
+# available, fall back to the 2024.1 test-container wrapper. Its artifacts are
+# for testing only (the version gate still warns), so enable the documented
+# override automatically for that fallback.
+ifeq ($(origin VIVADO), undefined)
+  ifneq ($(shell command -v vivado 2>/dev/null),)
+    VIVADO := vivado
+  else ifneq ($(shell command -v docker 2>/dev/null || command -v podman 2>/dev/null),)
+    VIVADO := $(CURDIR)/scripts/vivado-docker.sh
+    VIVADO_VERSION_OVERRIDE ?= 1
+  else
+    VIVADO := vivado
+  endif
+endif
+
 VIVADO_VERSION  := 2025.2
 VIVADO_BATCH    := $(VIVADO) -mode batch -nojournal -nolog -notrace
+PYTHON          ?= python3
+TCLSH           ?= $(shell command -v tclsh 2>/dev/null)
 FORCE           ?= 0
-LINT_SOURCES    := $(wildcard scripts/*.tcl bd/*.tcl constraints/*.xdc)
+LINT_SOURCES    := $(shell find scripts ip projects -type f \( -name '*.tcl' -o -name '*.xdc' \) | sort)
 
-.PHONY: all build project bitstream sim lint check-vivado check-board clean help
+export VIVADO_VERSION_OVERRIDE
+
+.PHONY: all build project bitstream sim lint check-vivado check-board hdl-project clean help
 
 .DEFAULT_GOAL := help
 
@@ -70,13 +89,27 @@ bitstream: project
 
 # Testbench for the input synchronizer (needs Vivado's XSim, so it runs locally).
 sim: check-vivado
-	@echo "==> simulation (tb/zion_gpio_sync_tb.v)"
+	@echo "==> simulation (projects/zion/tb/zion_gpio_sync_tb.v)"
 	@$(VIVADO_BATCH) -source scripts/sim.tcl || exit 1
+
+# Create/build one of the hdl reference projects migrated under projects/<board>/<variant>/.
+# Example: make hdl-project HDL_BOARD=u96v2_sbc HDL_PROJECT=base
+HDL_BOARD   ?=
+HDL_PROJECT ?=
+hdl-project: check-vivado
+	@test -n "$(HDL_BOARD)" -a -n "$(HDL_PROJECT)" || { \
+		echo "ERROR: set HDL_BOARD and HDL_PROJECT (e.g. HDL_BOARD=u96v2_sbc HDL_PROJECT=base)"; exit 1; }
+	@echo "==> hdl project $(HDL_BOARD)/$(HDL_PROJECT)"
+	@$(VIVADO_BATCH) -source scripts/create_hdl_project.tcl -tclargs $(HDL_BOARD) $(HDL_PROJECT) || exit 1
 
 # Static checks that do not need Vivado: this is what CI can actually run.
 lint:
-	@echo "==> tcl/xdc syntax (scripts/lint.tcl)"
-	@tclsh scripts/lint.tcl $(LINT_SOURCES)
+	@echo "==> tcl/xdc syntax"
+	@if [ -n "$(TCLSH)" ]; then \
+		$(TCLSH) scripts/lint.tcl $(LINT_SOURCES); \
+	else \
+		$(PYTHON) scripts/lint.py $(LINT_SOURCES); \
+	fi
 	@if command -v shellcheck >/dev/null 2>&1; then \
 		echo "==> shellcheck herdr.sh"; \
 		shellcheck -S warning herdr.sh; \
@@ -87,6 +120,7 @@ lint:
 clean:
 	rm -rf ./build ./.Xil ./.vscode ./.idea
 	rm -f ./*.jou ./*.log ./*.str ./*.rpt ./vivado_pid*.zip \
+	  ./hs_err_pid*.log \
 	  ./*.bit ./*.bit.bin ./*.xsa ./*.hwh ./*.dcp \
 	  ./webtalk* ./usage_statistics_webtalk.* ./vivado*.bak
 	rm -rf ./*.cache ./*.hw ./*.ip_user_files ./*.runs ./*.sim ./*.gen ./*.srcs
@@ -97,9 +131,11 @@ help:
 	@echo "  make project   [BOARD=kr260|kv260]  Create the Vivado project(s) (default: both)"
 	@echo "  make bitstream [BOARD=kr260|kv260]  Build .bit + .bit.bin + .xsa into build/<board>/ (default: both)"
 	@echo "  make sim                            Run the synchronizer testbench (needs Vivado XSim)"
-	@echo "  make lint                           Static checks on the Tcl/XDC and herdr.sh (no Vivado)"
+	@echo "  make hdl-project HDL_BOARD=<b> HDL_PROJECT=<v>  Build a migrated hdl reference project"
+	@echo "  make lint                           Static checks on all Tcl/XDC and herdr.sh (no Vivado)"
 	@echo "  make clean                          Remove build/ and Vivado scratch files"
 	@echo "  make help                           Show this help"
 	@echo ""
-	@echo "Local targets need Vivado $(VIVADO_VERSION) on PATH. Optional: JOBS=$(JOBS), VIVADO=<path>,"
-	@echo "FORCE=1 (recreate an existing project instead of reusing it)."
+	@echo "Local targets need Vivado $(VIVADO_VERSION) on PATH. If no native Vivado is present and"
+	@echo "Docker is available, the 2024.1 test container is used automatically (test artifacts only)."
+	@echo "Optional: JOBS=$(JOBS), VIVADO=<path>, FORCE=1 (recreate an existing project instead of reusing it)."

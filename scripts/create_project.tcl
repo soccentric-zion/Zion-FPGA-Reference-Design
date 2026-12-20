@@ -4,7 +4,7 @@
 #   vivado -mode batch -source scripts/create_project.tcl -tclargs kr260|kv260
 #
 # Result: build/<board>/project/zion_<board>.xpr with the block design from
-# bd/zion_bd.tcl and constraints/<board>.xdc.
+# projects/zion/bd/zion_bd.tcl and projects/zion/constraints/<board>.xdc.
 #
 # Fails unless the running Vivado is exactly 2025.2 (matches meta-zion's
 # AMD rel-v2025.2 layers, so the XSA lines up with the Yocto BSP).
@@ -47,16 +47,18 @@ switch -- $board {
 }
 
 # ---- Paths --------------------------------------------------------------------
-set script_dir  [file dirname [file normalize [info script]]]
-set repo_root   [file dirname $script_dir]
-set build_dir   [file join $repo_root build $board]
-set proj_dir    [file join $build_dir project]
-set proj_name   "zion_${board}"
+set script_dir   [file dirname [file normalize [info script]]]
+set repo_root    [file dirname $script_dir]
+set project_dir  [file join $repo_root projects zion]
+set build_dir    [file join $repo_root build $board]
+set proj_dir     [file join $build_dir project]
+set proj_name    "zion_${board}"
 
 file mkdir $build_dir
 
 # ---- Tool version -------------------------------------------------------------
 source [file join $script_dir vivado_common.tcl]
+source [file join $script_dir ip_common.tcl]
 vz_require_version $required_version
 
 # ---- Board parts --------------------------------------------------------------
@@ -146,18 +148,22 @@ set_property target_language Verilog [current_project]
 # ---- RTL ---------------------------------------------------------------------
 # The input synchronizer is referenced by the block design (create_bd_cell
 # -type module -reference), so it has to be in the project first.
-add_files -norecurse [file join $repo_root rtl zion_gpio_sync.v]
+add_files -norecurse [file join $project_dir rtl zion_gpio_sync.v]
 update_compile_order -fileset sources_1
 
+# ---- IP catalog selection ------------------------------------------------------
+# Only IP named in projects/zion/ip.list is added to this project.
+vz_apply_project_ips $repo_root [file join $project_dir ip.list]
+
 # ---- Block design -------------------------------------------------------------
-source [file join $repo_root bd zion_bd.tcl]
+source [file join $project_dir bd zion_bd.tcl]
 create_zion_bd
 
 # ---- Constraints --------------------------------------------------------------
 # Shared PMOD constraints first, then the board file, which may override any
 # assignment from the shared file (Vivado keeps the last value set).
-set xdc_common [file join $repo_root constraints pmod_common.xdc]
-set xdc_board  [file join $repo_root constraints ${board}.xdc]
+set xdc_common [file join $project_dir constraints pmod_common.xdc]
+set xdc_board  [file join $project_dir constraints ${board}.xdc]
 add_files -fileset constrs_1 -norecurse $xdc_common
 add_files -fileset constrs_1 -norecurse $xdc_board
 
