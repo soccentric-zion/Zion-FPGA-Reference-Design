@@ -478,6 +478,9 @@ proc custom_add_hdmi {project projects_folder scriptdir} {
 }
 
 proc custom_add_vcu {project projects_folder scriptdir} {
+  # boards_folder is set by create_hdl_project.tcl at global scope (ISSUE-17).
+  global boards_folder
+
   # vcu blocks
   source $boards_folder/uz7ev_evcc/hdmi_v/vcu.tcl
   create_hier_cell_vcu ./ vcu
