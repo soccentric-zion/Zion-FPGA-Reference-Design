@@ -78,6 +78,7 @@ make bitstream                 # both Zion boards
 make hdl-project HDL_BOARD=u96v2_sbc HDL_PROJECT=base
 make hdl-all                   # build every migrated HDL board/variant
 make all-boards                # both Zion carriers + every migrated HDL project
+make all                       # same as all-boards: build every board/project
 make sim                       # run projects/zion/tb/zion_gpio_sync_tb.v in XSim
 make clean                     # remove build/ and Vivado scratch files
 ```
@@ -88,6 +89,7 @@ Optional variables: `JOBS=<n>` (default 4), `VIVADO=<path>`, `FORCE=1` (recreate
 
 - `ip/` — reusable SystemVerilog IP catalog ([ip/README.md](ip/README.md))
 - `projects/` — Zion project plus migrated HDL board/variant projects
+- `bdf/` — vendored `custom-tria` board definition files ([bdf/README.md](bdf/README.md))
 - `scripts/` — project creation, build, simulation, board validation and lint helpers
 - `docs/` — address map, SystemVerilog port map and diagrams
 
@@ -95,7 +97,7 @@ Optional variables: `JOBS=<n>` (default 4), `VIVADO=<path>`, `FORCE=1` (recreate
 
 - The Zion design and scripts pass static checks (`make lint`, `make check-boards`), but have not yet been run through Vivado 2025.2 or checked on hardware.
 - KR260 pin assignments are an unconfirmed assumption; verify against AMD's carrier documentation before hardware use.
-- The KR260/KV260 builds require the Kria SOM/carrier board files in Vivado's board store; the migrated HDL designs require the `custom-tria` board definition files from the original hdl flow.
+- The KR260/KV260 builds require the Kria SOM/carrier board files in Vivado's board store; the migrated HDL designs use the vendored `custom-tria` board definitions under [`bdf/`](bdf/README.md), which `scripts/create_hdl_project.tcl` adds to `board.repoPaths`.
 - Bitstreams are built locally with Vivado 2025.2 and attached to tagged releases; CI only runs `make build` (no-op) and static lint checks.
 - Yocto integration (`zion-fpga-loader`, `/lib/firmware/zion.bit.bin`) lives in meta-zion; the recipe that fetches release artifacts is not written yet.
 

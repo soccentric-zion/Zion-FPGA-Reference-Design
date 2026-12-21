@@ -37,8 +37,10 @@ or directly:
 vivado -mode batch -source scripts/create_hdl_project.tcl -tclargs u96v2_sbc base
 ```
 
-The migrated hdl designs rely on the `custom-tria` board definition files from
-the original hdl flow; install those board files in Vivado before building them.
+The migrated hdl designs rely on the `custom-tria` board definition files. Those
+are vendored under [`../bdf/`](../bdf/README.md) and registered automatically in
+`board.repoPaths` by `scripts/create_hdl_project.tcl`, so no manual Vivado install
+step is needed.
 
 ## Build all boards
 
@@ -55,7 +57,8 @@ plus all 25 migrated HDL board/variant projects):
 ```sh
 make hdl-project HDL_BOARD=u96v2_sbc HDL_PROJECT=base
 make hdl-all
-make all-boards
+make all-boards     # every board/project
+make all            # alias for all-boards
 ```
 
 `HDL_PROJECTS` is discovered from `projects/*/*/create_project.tcl`, so every

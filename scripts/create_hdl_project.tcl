@@ -27,6 +27,20 @@ source [file join $script_dir vivado_common.tcl]
 source [file join $script_dir ip_common.tcl]
 vz_require_version $required_version
 
+# Board definition files for the Avnet/Tria targets are vendored under bdf/, so
+# the migrated projects do not need the boards copied into the Vivado install.
+set bdf_root [file join $repo_root bdf]
+if {[file isdirectory $bdf_root]} {
+    set repo_paths [list $bdf_root]
+    if {![catch {get_param board.repoPaths} existing] && [llength $existing] > 0} {
+        set repo_paths [concat $existing $repo_paths]
+    }
+    set_param board.repoPaths $repo_paths
+    puts "INFO: board repository $bdf_root"
+} else {
+    puts "WARNING: board repository $bdf_root not found; install the custom-tria board files in Vivado"
+}
+
 # Variables expected by the migrated hdl project scripts.
 set clean           "no"
 set scriptdir       $script_dir
