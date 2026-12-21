@@ -16,6 +16,11 @@
 #   make check-boards                 validate all board/project definitions
 #   make lint                         static checks that work without Vivado
 
+# The recipes are POSIX sh today, but hdl-all needs pipefail to notice a failed
+# Vivado run while still teeing its log to the console.
+SHELL           := /bin/bash
+.SHELLFLAGS     := -o pipefail -c
+
 BOARDS          := kr260 kv260
 BOARD           ?= $(BOARDS)
 JOBS            ?= 4
@@ -46,6 +51,12 @@ VIVADO_BATCH    := $(VIVADO) -mode batch -nojournal -nolog -notrace
 PYTHON          ?= python3
 TCLSH           ?= $(shell command -v tclsh 2>/dev/null)
 FORCE           ?= 0
+# Some migrated designs need a commercial AMD IP license (the HDMI RX/TX
+# subsystem, for example). A development/CI install may only have a
+# Design_Linking license, so hdl-all skips those projects with a warning
+# instead of failing the whole fleet build. Set REQUIRE_LICENSES=1 to make a
+# missing license a hard error again.
+REQUIRE_LICENSES ?= 0
 # Every migrated HDL project under projects/<board>/<variant>/ with a
 # create_project.tcl is buildable via scripts/create_hdl_project.tcl.
 HDL_PROJECTS    ?= $(sort $(patsubst projects/%/create_project.tcl,%,$(wildcard projects/*/*/create_project.tcl)))
@@ -133,12 +144,31 @@ hdl-project: check-hdl-project check-vivado
 	@$(VIVADO_BATCH) -source scripts/create_hdl_project.tcl -tclargs $(HDL_BOARD) $(HDL_PROJECT) || exit 1
 
 # Build every migrated HDL project discovered under projects/<board>/<variant>/.
+# Each run is logged to build/hdl/<board>_<variant>.log so a failure can be
+# classified. Projects that stop on a missing AMD IP license are reported as
+# SKIP unless REQUIRE_LICENSES=1.
 hdl-all: check-boards check-vivado
-	@for p in $(HDL_PROJECTS); do \
+	@mkdir -p build/hdl
+	@skipped=""; \
+	for p in $(HDL_PROJECTS); do \
 		board=$${p%/*}; project=$${p#*/}; \
+		log=build/hdl/$${board}_$${project}.log; \
 		echo "==> hdl project $$board/$$project"; \
-		$(VIVADO_BATCH) -source scripts/create_hdl_project.tcl -tclargs $$board $$project || exit 1; \
-	done
+		if $(VIVADO_BATCH) -source scripts/create_hdl_project.tcl -tclargs $$board $$project 2>&1 | tee $$log; then \
+			continue; \
+		fi; \
+		if [ "$(REQUIRE_LICENSES)" != "1" ] && grep -q "Detected missing license" $$log; then \
+			echo "SKIP: $$board/$$project needs an AMD IP license this installation does not provide"; \
+			echo "      (see $$log; REQUIRE_LICENSES=1 turns this into an error)"; \
+			skipped="$$skipped $$board/$$project"; \
+			continue; \
+		fi; \
+		echo "FAIL: $$board/$$project (see $$log)"; \
+		exit 1; \
+	done; \
+	if [ -n "$$skipped" ]; then \
+		echo "==> skipped licensed projects:$$skipped"; \
+	fi
 
 # Build everything: both Zion carriers and every migrated HDL board/variant.
 all-boards: bitstream hdl-all
@@ -187,3 +217,4 @@ help:
 	@echo "Local targets need Vivado $(VIVADO_VERSION) on PATH. If no native Vivado is present and"
 	@echo "Docker is available, the 2024.1 test container is used automatically (test artifacts only)."
 	@echo "Optional: JOBS=$(JOBS), VIVADO=<path>, FORCE=1 (recreate an existing project instead of reusing it)."
+	@echo "          REQUIRE_LICENSES=1 (fail instead of skipping projects with a missing AMD IP license)."

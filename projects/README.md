@@ -65,3 +65,9 @@ make all            # alias for all-boards
 board/variant directory with a `create_project.tcl` is included in `make
 hdl-all`, `make all-boards` and `make check-boards`. `make lint` also runs
 `scripts/check_boards.py`.
+
+Each `hdl-all` run is logged to `build/hdl/<board>_<variant>.log`. Projects that
+stop on a missing AMD IP license (the HDMI RX/TX subsystem in
+`uz7ev_evcc/hdmi` and `uz7ev_evcc/hdmi_v`) are reported as `SKIP` so a fleet
+build on a Design_Linking-only install still succeeds; use
+`make REQUIRE_LICENSES=1 all` to turn that into an error.

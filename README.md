@@ -97,6 +97,7 @@ Optional variables: `JOBS=<n>` (default 4), `VIVADO=<path>`, `FORCE=1` (recreate
 
 - The Zion design and scripts pass static checks (`make lint`, `make check-boards`), but have not yet been run through Vivado 2025.2 or checked on hardware.
 - KR260 pin assignments are an unconfirmed assumption; verify against AMD's carrier documentation before hardware use.
+- Two migrated designs (`uz7ev_evcc/hdmi` and `uz7ev_evcc/hdmi_v`) instantiate the licensed HDMI RX/TX subsystems. `make hdl-all`/`make all` report them as `SKIP` when the installation only has a Design_Linking license; `make REQUIRE_LICENSES=1 all` makes that a hard failure.
 - The KR260/KV260 builds require the Kria SOM/carrier board files in Vivado's board store; the migrated HDL designs use the vendored `custom-tria` board definitions under [`bdf/`](bdf/README.md), which `scripts/create_hdl_project.tcl` adds to `board.repoPaths`.
 - Bitstreams are built locally with Vivado 2025.2 and attached to tagged releases; CI only runs `make build` (no-op) and static lint checks.
 - Yocto integration (`zion-fpga-loader`, `/lib/firmware/zion.bit.bin`) lives in meta-zion; the recipe that fetches release artifacts is not written yet.
