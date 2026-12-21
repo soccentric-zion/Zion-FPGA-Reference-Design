@@ -247,6 +247,10 @@ proc custom_add_ps_preset {project projects_folder scriptdir} {
 
 proc custom_add_hdmi {project projects_folder scriptdir} {
 
+  # boards_folder is set by create_hdl_project.tcl at global scope; see ISSUE-17:
+  # a proc has to declare it before reading it in Vivado.
+  global boards_folder
+
   # hdmi_rx blocks
   source $boards_folder/uz7ev_evcc/hdmi/hdmi_rx.tcl
   create_hier_cell_hdmi_rx ./ hdmi_rx
