@@ -14,6 +14,7 @@ build/
 *.str
 *.rpt
 vivado_pid*.zip
+hs_err_pid*.log
 webtalk*
 usage_statistics_webtalk.*
 

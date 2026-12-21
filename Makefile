@@ -35,6 +35,12 @@ ifeq ($(origin VIVADO), undefined)
   endif
 endif
 
+# WebTalk's JVM crashes inside the test container and leaves the run stuck after
+# write_bitstream (observed during open_run: hdl-all froze with an empty
+# hs_err_pid log). WebTalk is optional, so disable it for every build.
+XILINX_LOCAL_USER_DATA ?= no
+export XILINX_LOCAL_USER_DATA
+
 VIVADO_VERSION  := 2025.2
 VIVADO_BATCH    := $(VIVADO) -mode batch -nojournal -nolog -notrace
 PYTHON          ?= python3
