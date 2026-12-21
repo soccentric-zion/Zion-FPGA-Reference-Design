@@ -6,6 +6,7 @@ proc custom_create_project {project projects_folder scriptdir} {
 proc custom_import_constraints {boards_folder board project} {
 
    # bdf_root is set by scripts/create_hdl_project.tcl; keep a fallback for direct use.
+   global bdf_root
    if {[info exists bdf_root]} { set bdf_path $bdf_root } else { set bdf_path [file normalize [pwd]/../../bdf] }
    import_files -fileset constrs_1 -norecurse ${boards_folder}/${board}/${project}/${board}_${project}.xdc
    import_files -fileset constrs_1 -norecurse ${bdf_path}/zub1cg/1.2/ZUBoard_temp.xdc
