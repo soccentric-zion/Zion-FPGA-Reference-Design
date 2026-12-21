@@ -11,6 +11,7 @@
 #   make hdl-project HDL_BOARD=<b> HDL_PROJECT=<v>  build one migrated HDL project
 #   make hdl-all                      build every migrated HDL board/variant
 #   make all-boards                   build Zion carriers + every migrated HDL project
+#   make all                          same as all-boards (build every board/project)
 #   make boards                       list every buildable board/project
 #   make check-boards                 validate all board/project definitions
 #   make lint                         static checks that work without Vivado
@@ -50,7 +51,8 @@ export VIVADO_VERSION_OVERRIDE
 
 .DEFAULT_GOAL := help
 
-all: build
+# `make all` builds every board/project; `make build` stays the CI no-op.
+all: all-boards
 
 build:
 	@echo "Zion-FPGA-Reference-Design: no CI build (Vivado is not available in CI)."
@@ -169,6 +171,7 @@ help:
 	@echo "  make hdl-project HDL_BOARD=<b> HDL_PROJECT=<v>  Build a migrated hdl reference project"
 	@echo "  make hdl-all                        Build every migrated HDL project (all boards/variants)"
 	@echo "  make all-boards                     Build both Zion carriers and all migrated HDL projects"
+	@echo "  make all                            Same as all-boards (build every board/project)"
 	@echo "  make boards                         List every buildable board/project"
 	@echo "  make check-boards                   Validate all board/project definitions (no Vivado)"
 	@echo "  make lint                           Static checks on all boards, Tcl/XDC and herdr.sh (no Vivado)"
