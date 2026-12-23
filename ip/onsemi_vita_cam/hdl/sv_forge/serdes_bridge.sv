@@ -1,7 +1,7 @@
 ////////////////////////////////////////////////////////////////////////////////
-// Company: Soccentric
+// Company: SOCCENTRIC
 // Author: Sandesh Ghimire
-// Copyright (c) 2026 Soccentric. All rights reserved.
+// Copyright (c) 2026 SOCCENTRIC. All rights reserved.
 ////////////////////////////////////////////////////////////////////////////////
 
 // Faithful SystemVerilog translation of VHDL entity iserdes_interface

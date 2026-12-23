@@ -2,7 +2,7 @@
 
 All VHDL RTL sources in the IP catalog were replaced one-to-one by SystemVerilog.
 Each converted file lives in a `sv_forge/` directory beside its core metadata, keeps
-the original entity/module name for drop-in compatibility, and carries the Soccentric /
+the original entity/module name for drop-in compatibility, and carries the SOCCENTRIC /
 Sandesh Ghimire copyright header. File and folder names were renamed to creative RTL names.
 
 | Original VHDL source | SystemVerilog source |

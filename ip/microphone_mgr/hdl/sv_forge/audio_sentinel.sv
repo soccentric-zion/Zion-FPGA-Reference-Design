@@ -1,7 +1,7 @@
 ////////////////////////////////////////////////////////////////////////////////
-// Company: Soccentric
+// Company: SOCCENTRIC
 // Author: Sandesh Ghimire
-// Copyright (c) 2026 Soccentric. All rights reserved.
+// Copyright (c) 2026 SOCCENTRIC. All rights reserved.
 ////////////////////////////////////////////////////////////////////////////////
 // Module Name: microphone_mgr (audio_sentinel)
 // Description: Faithful SystemVerilog translation of audio_sentinel.sv

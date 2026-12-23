@@ -1,7 +1,7 @@
 ////////////////////////////////////////////////////////////////////////////////
-// Company: Soccentric
+// Company: SOCCENTRIC
 // Author: Sandesh Ghimire
-// Copyright (c) 2026 Soccentric. All rights reserved.
+// Copyright (c) 2026 SOCCENTRIC. All rights reserved.
 ////////////////////////////////////////////////////////////////////////////////
 module onsemi_vita_cam_v3_1_S00_AXI #(
     parameter integer C_VIDEO_DATA_WIDTH = 10,

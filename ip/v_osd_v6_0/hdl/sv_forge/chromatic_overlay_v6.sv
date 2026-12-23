@@ -1,7 +1,7 @@
 ////////////////////////////////////////////////////////////////////////////////
-// Company: Soccentric
+// Company: SOCCENTRIC
 // Author: Sandesh Ghimire
-// Copyright (c) 2026 Soccentric. All rights reserved.
+// Copyright (c) 2026 SOCCENTRIC. All rights reserved.
 ////////////////////////////////////////////////////////////////////////////////
 // NOTE: The original VHDL source file for this entity was Xilinx-encryption-
 // protected (Vivado `protect begin_protected` blocks with no readable VHDL).

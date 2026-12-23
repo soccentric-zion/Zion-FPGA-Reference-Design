@@ -23,7 +23,7 @@ A shared AXI address map and interrupt ownership notes live in [docs/address-map
 
 ## IP Catalog
 
-The reusable IP catalog lives under [`ip/`](ip/README.md). Each core keeps its own SystemVerilog sources under `sv_forge/` with creative file names, stable module names, and Soccentric / Sandesh Ghimire copyright headers.
+The reusable IP catalog lives under [`ip/`](ip/README.md). Each core keeps its own SystemVerilog sources under `sv_forge/` with creative file names, stable module names, and SOCCENTRIC / Sandesh Ghimire copyright headers.
 
 | IP Core | Type | Description |
 |---|---|---|
