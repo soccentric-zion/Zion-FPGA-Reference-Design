@@ -6,3 +6,5 @@ version: 1
 stages:
   - name: build
     run: make build
+  - name: lint
+    run: make lint
