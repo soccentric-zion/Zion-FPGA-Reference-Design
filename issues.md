@@ -289,8 +289,12 @@ not block anything here, but they are what keeps the pieces consistent:
 - `vz_error_count` / `vz_assert_no_new_errors` exercised under `tclsh` with a stubbed
   `get_msg_config`.
 - `board_version_key` exercised under `tclsh` (`1.9 < 1.10`).
-- Not verified: anything that needs Vivado (`make project`, `make bitstream`,
-  `make sim`) — no Vivado or HDL simulator is installed in this environment.
+- Not verified at the time of this close-out: anything that needs Vivado
+  (`make project`, `make bitstream`, `make sim`) — no Vivado or HDL simulator was
+  installed in this environment. A later end-to-end `make all` run in the 2024.1
+  test container produced both carrier bitstreams/XSAs and 23 of the 25 migrated
+  HDL projects (see README); the `hdmi`/`hdmi_v` projects were skipped for a
+  missing HDMI IP license.
 
 ---
 
@@ -310,7 +314,9 @@ did not cover; each is fixed in its own commit:
    removes every scratch category `.gitignore` anticipates outside `build/`
    (`.rpt`, bit/bit.bin/xsa/hwh/dcp, webtalk, `*.cache`/`*.runs`/... dirs).
 
-Still open (needs Vivado/hardware, cannot be fixed from here): first real
-`make project` / `make bitstream` / `make sim` run, KR260 PMOD pin verification,
+Still open (needs 2025.2 and/or hardware, cannot be fixed from here): a
+Vivado 2025.2 `make project` / `make bitstream` / `make sim` run, the licensed
+`uz7ev_evcc/hdmi` and `uz7ev_evcc/hdmi_v` builds, KR260 PMOD pin verification,
 physical PMOD header order, KV260 connector list completeness, and the
-cross-repo follow-ups listed above.
+cross-repo follow-ups listed above. The 2024.1 end-to-end `make all` run
+(recorded in README) covers both carrier artifacts and 23 migrated projects.
