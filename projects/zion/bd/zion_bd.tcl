@@ -163,12 +163,16 @@ proc create_zion_bd {} {
 
     # ---- Outputs ------------------------------------------------------------
     set bd_file [get_files ${design_name}.bd]
+    set err_before [vz_error_count]
     if {[catch {generate_target all $bd_file} err]} {
         error "generate_target failed for $bd_file: $err"
     }
+    vz_assert_no_new_errors $err_before "generate_target"
+    set err_before [vz_error_count]
     if {[catch {make_wrapper -files $bd_file -top} wrapper] || $wrapper eq ""} {
         error "make_wrapper failed for $bd_file: $wrapper"
     }
+    vz_assert_no_new_errors $err_before "make_wrapper"
     add_files -norecurse $wrapper
     set_property top ${design_name}_wrapper [current_fileset]
     update_compile_order -fileset sources_1

@@ -60,6 +60,7 @@ file mkdir $build_dir
 source [file join $script_dir vivado_common.tcl]
 source [file join $script_dir ip_common.tcl]
 vz_require_version $required_version
+set err_before [vz_error_count]
 
 # ---- Board parts --------------------------------------------------------------
 # The K26 SOM and carrier board files ship with Vivado (or via the Xilinx
@@ -166,6 +167,7 @@ set xdc_common [file join $project_dir constraints pmod_common.xdc]
 set xdc_board  [file join $project_dir constraints ${board}.xdc]
 add_files -fileset constrs_1 -norecurse $xdc_common
 add_files -fileset constrs_1 -norecurse $xdc_board
+vz_assert_no_new_errors $err_before "create_project"
 
 puts "INFO: project created: [file join $proj_dir ${proj_name}.xpr]"
 close_project
