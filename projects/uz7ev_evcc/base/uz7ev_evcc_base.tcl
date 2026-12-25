@@ -5,7 +5,9 @@ proc custom_create_project {project projects_folder scriptdir} {
 
 proc custom_import_constraints {boards_folder board project} {
 
-   #import_files -fileset constrs_1 -norecurse ${boards_folder}/${board}/${project}/${board}_${project}.xdc
+   # The base design only uses board-defined interfaces (dip switches, LEDs,
+   # push buttons); it has no project-specific XDC constraints. The orphaned
+   # uz7ev_evcc_factest.xdc (from an absent factest variant) was removed.
 }
 
 proc create_hier_cell_interrupt_concat { parentCell nameHier } {
@@ -208,7 +210,11 @@ proc custom_add_user_io_preset {project projects_folder scriptdir} {
 
    # Redraw the BD and validate the design
    regenerate_bd_layout
-   validate_bd_design
+   set err_before [vz_error_count]
+   if {[catch {validate_bd_design} err]} {
+      error "validate_bd_design failed: $err"
+   }
+   vz_assert_no_new_errors $err_before "validate_bd_design"
 
 }
 
@@ -320,7 +326,7 @@ proc custom_add_vitis_directives {project projects_folder scriptdir} {
    set_property platform.design_intent.server_managed  "false" [current_project]
    set_property platform.design_intent.external_host   "false" [current_project]
    set_property platform.design_intent.embedded        "true" [current_project]
-   set_property platform.design_intent.datacenter      "false" [current_proj]
+   set_property platform.design_intent.datacenter      "false" [current_project]
 
    # specific to Vitis 2019.2, no longer applicable for Vitis 2020.1
    #set_property platform.post_sys_link_tcl_hook        $boards_folder/uz7ev_evcc/uz7ev_evcc_dynamic_postlink.tcl [current_project]

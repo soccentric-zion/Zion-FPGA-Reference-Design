@@ -759,7 +759,7 @@ proc custom_add_vitis_directives {project projects_folder scriptdir} {
    set_property platform.design_intent.server_managed  "false" [current_project]
    set_property platform.design_intent.external_host   "false" [current_project]
    set_property platform.design_intent.embedded        "true" [current_project]
-   set_property platform.design_intent.datacenter      "false" [current_proj]
+   set_property platform.design_intent.datacenter      "false" [current_project]
 
    set_property platform.vendor                        "custom.com" [current_project]
    set_property platform.board_id                      ${project} [current_project]

@@ -135,7 +135,11 @@ proc custom_add_user_io_preset {project projects_folder scriptdir} {
    set_property name bt_en_led [get_bd_intf_ports GPIO2_0]
 
    regenerate_bd_layout
-   validate_bd_design
+   set err_before [vz_error_count]
+   if {[catch {validate_bd_design} err]} {
+      error "validate_bd_design failed: $err"
+   }
+   vz_assert_no_new_errors $err_before "validate_bd_design"
 }
 
 proc custom_add_ps_preset {project projects_folder scriptdir} {
@@ -217,7 +221,7 @@ proc custom_add_vitis_directives {project projects_folder scriptdir} {
    #~ set_property platform.design_intent.server_managed  "false" [current_project]
    #~ set_property platform.design_intent.external_host   "false" [current_project]
    #~ set_property platform.design_intent.embedded        "true" [current_project]
-   #~ set_property platform.design_intent.datacenter      "false" [current_proj]
+   #~ set_property platform.design_intent.datacenter      "false" [current_project]
 
    #~ set_property platform.board_id                      ${project} [current_project]
    #~ set_property platform.name                          ${design_name} [current_project]

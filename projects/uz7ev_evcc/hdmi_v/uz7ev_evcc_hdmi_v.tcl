@@ -229,7 +229,7 @@ proc custom_add_ps_preset {project projects_folder scriptdir} {
 
 proc custom_add_hdmi {project projects_folder scriptdir} {
 
-  # boards_folder is set by create_hdl_project.tcl at global scope; see ISSUE-17:
+  # boards_folder is set by create_hdl_project.tcl at global scope:
   # a proc has to declare it before reading it in Vivado.
   global boards_folder
 
@@ -478,7 +478,7 @@ proc custom_add_hdmi {project projects_folder scriptdir} {
 }
 
 proc custom_add_vcu {project projects_folder scriptdir} {
-  # boards_folder is set by create_hdl_project.tcl at global scope (ISSUE-17).
+  # boards_folder is set by create_hdl_project.tcl at global scope.
   global boards_folder
 
   # vcu blocks
@@ -573,7 +573,7 @@ proc custom_add_vitis_directives {project projects_folder scriptdir} {
    set_property platform.design_intent.server_managed  "false" [current_project]
    set_property platform.design_intent.external_host   "false" [current_project]
    set_property platform.design_intent.embedded        "true" [current_project]
-   set_property platform.design_intent.datacenter      "false" [current_proj]
+   set_property platform.design_intent.datacenter      "false" [current_project]
 
    # specific to Vitis 2019.2, no longer applicable for Vitis 2020.1
    #set_property platform.post_sys_link_tcl_hook        ${projects_folder}/../../../Boards/UZ7EV_EVCC/UZ7EV_EVCC_dynamic_postlink.tcl [current_project]

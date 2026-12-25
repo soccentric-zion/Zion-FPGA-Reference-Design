@@ -491,7 +491,7 @@ proc custom_add_vitis_directives {project projects_folder scriptdir} {
    set_property platform.design_intent.server_managed  "false" [current_project]
    set_property platform.design_intent.external_host   "false" [current_project]
    set_property platform.design_intent.embedded        "true" [current_project]
-   set_property platform.design_intent.datacenter      "false" [current_proj]
+   set_property platform.design_intent.datacenter      "false" [current_project]
 
    # specific to Vitis 2019.2, no longer applicable for Vitis 2020.1
    #set_property platform.post_sys_link_tcl_hook        ./scripts/dynamic_postlink.tcl [current_project]

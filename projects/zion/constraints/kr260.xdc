@@ -10,3 +10,4 @@
 # It has NOT been checked against the AMD KR260 carrier XDC / schematic
 # (UG1092). Do not drive anything into gpio_out before verifying it, and put
 # the corrected PACKAGE_PIN lines for gpio_out[*] / gpio_in[*] in this file.
+# Track the hardware sign-off in docs/verification-checklist.md.
