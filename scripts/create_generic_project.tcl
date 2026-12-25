@@ -164,6 +164,9 @@ create_project -force $proj_name $proj_dir -part $part
 if {$board_part ne ""} {
     set_property board_part $board_part [current_project]
 }
+if {[llength $board_connections] == 0 && [info exists meta(board_connections)] && $meta(board_connections) ne ""} {
+    set board_connections $meta(board_connections)
+}
 if {[llength $board_connections] > 0} {
     set_property board_connections $board_connections [current_project]
 }

@@ -25,6 +25,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 PART_RE = re.compile(r"create_project\s+\S+\s+\S+\s+-part\s+([A-Za-z0-9_.-]+)")
 BOARD_PART_RE = re.compile(r"set_property\s+board_part\s+([A-Za-z0-9_.:-]+)")
+BOARD_CONN_RE = re.compile(
+    r"set_property\s+board_connections\s+\{([^}]*)\}\s+\[current_project\]"
+)
 
 ZION_BOARDS = {
     "kr260": {
@@ -61,6 +64,7 @@ class Board:
     som_patterns: list[str] = field(default_factory=list)
     carrier_candidates: list[str] = field(default_factory=list)
     connectors: list[str] = field(default_factory=list)
+    board_connections: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -75,9 +79,10 @@ def _family_for_part(part: str) -> str:
     return "zynq_ultra_ps_e"
 
 
-def _parse_variant(variant_dir: Path) -> tuple[str, str]:
+def _parse_variant(variant_dir: Path) -> tuple[str, str, list[str]]:
     part = ""
     board_part = ""
+    board_connections: list[str] = []
     tcl_files = sorted(variant_dir.glob("*.tcl"))
     # Prefer create_project.tcl for the board part, then any project tcl.
     texts = [variant_dir / "create_project.tcl"] + [
@@ -95,7 +100,11 @@ def _parse_variant(variant_dir: Path) -> tuple[str, str]:
             m = BOARD_PART_RE.search(text)
             if m:
                 board_part = m.group(1)
-    return part, board_part
+        if not board_connections:
+            m = BOARD_CONN_RE.search(text)
+            if m:
+                board_connections = m.group(1).split()
+    return part, board_part, board_connections
 
 
 def load_boards() -> dict[str, Board]:
@@ -126,7 +135,7 @@ def load_boards() -> dict[str, Board]:
         if (variant_dir / "project.meta").is_file():
             # Generated template project, not a migrated reference variant.
             continue
-        part, board_part = _parse_variant(variant_dir)
+        part, board_part, board_connections = _parse_variant(variant_dir)
         if not part or not board_part:
             continue
         existing = boards.get(board)
@@ -140,6 +149,7 @@ def load_boards() -> dict[str, Board]:
                 bdf_repo=board_part.startswith("custom-tria:"),
                 default_project="template",
                 variants=[variant],
+                board_connections=board_connections,
             )
         else:
             if existing.part != part or existing.board_part != board_part:
@@ -147,6 +157,8 @@ def load_boards() -> dict[str, Board]:
                     f"board {board}: variant {variant} disagrees with earlier variants "
                     f"({part} / {board_part} vs {existing.part} / {existing.board_part})"
                 )
+            if not existing.board_connections and board_connections:
+                existing.board_connections = board_connections
             if variant not in existing.variants:
                 existing.variants.append(variant)
 

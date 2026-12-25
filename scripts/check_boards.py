@@ -268,7 +268,7 @@ def check_template_project(
     board = variant_dir.parent.name
     project = variant_dir.name
     label = f"{board}/{project}"
-    for name in ("project.meta", "bd.tcl", "constraints.xdc", "ip.list"):
+    for name in ("project.meta", "bd.tcl", "constraints.xdc", "ip.list", "create_project.tcl"):
         if not (variant_dir / name).is_file():
             errors.append(f"{label}: missing template file {name}")
 
@@ -276,8 +276,12 @@ def check_template_project(
     if meta_path.is_file():
         meta, meta_errors = read_project_meta(meta_path)
         errors.extend(f"{label}: {e}" for e in meta_errors)
-        for key in ("board", "project", "part", "family", "template"):
-            if not meta.get(key):
+        for key in (
+            "board", "project", "part", "family", "template",
+            "board_part_kind", "bdf_repo", "som_patterns",
+            "carrier_candidates", "connectors", "board_connections",
+        ):
+            if key not in meta:
                 errors.append(f"{label}: project.meta missing '{key}'")
         if meta.get("board") and meta["board"] != board:
             errors.append(
@@ -305,6 +309,24 @@ def check_template_project(
                 errors.append(
                     f"{label}: project.meta board_part='{meta.get('board_part')}' does not "
                     f"match registry board_part '{reg_board.board_part}'"
+                )
+            if meta.get("board_part_kind") != reg_board.board_part_kind:
+                errors.append(
+                    f"{label}: project.meta board_part_kind differs from registry"
+                )
+            if meta.get("bdf_repo") != ("1" if reg_board.bdf_repo else "0"):
+                errors.append(f"{label}: project.meta bdf_repo differs from registry")
+            if meta.get("som_patterns", "").split() != reg_board.som_patterns:
+                errors.append(f"{label}: project.meta som_patterns differs from registry")
+            if meta.get("carrier_candidates", "").split() != reg_board.carrier_candidates:
+                errors.append(
+                    f"{label}: project.meta carrier_candidates differs from registry"
+                )
+            if meta.get("connectors", "").split() != reg_board.connectors:
+                errors.append(f"{label}: project.meta connectors differs from registry")
+            if meta.get("board_connections", "").split() != reg_board.board_connections:
+                errors.append(
+                    f"{label}: project.meta board_connections differs from registry"
                 )
 
     bd = variant_dir / "bd.tcl"

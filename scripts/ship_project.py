@@ -104,7 +104,7 @@ def stage_firmware(project_dir: Path, out_dir: Path, ips: list[str]) -> list[str
             die(f"IP '{name}' firmware source is missing reg_map.h")
         if not any(f.endswith(".c") for f in copied):
             die(f"IP '{name}' firmware source is missing a .c file")
-        staged.append((dest / "manifest").relative_to(out_dir).as_posix() + f"={name}:{','.join(copied)}")
+        staged.append(f"firmware/ip/{name}: {','.join(copied)}")
     (fw_root / "ip.list").write_text(
         "# IP firmware sources included in this release\n"
         + "".join(f"{name}\n" for name in ips)
@@ -112,8 +112,9 @@ def stage_firmware(project_dir: Path, out_dir: Path, ips: list[str]) -> list[str
     (fw_root / "README.md").write_text(
         "# Firmware IP drivers\n\n"
         "Each directory under `ip/<name>/` is the self-contained C99 firmware driver\n"
-        "for that catalog core (`reg_map.h`, `<name>.h`, `<name>.c`). Copy the needed\n"
-        "directories into the RPU/APU application and include them with `-I`.\n"
+        "for that catalog core (`reg_map.h` plus `<sanitized>.h`/`<sanitized>.c`;\n"
+        "for example `pwm_w_int.h` and `xilinx_com_user_alpha_control_1_0.h`). Copy\n"
+        "the needed directories into the RPU/APU application and include them with `-I`.\n"
         "On the RPU pass the PL physical base address to `zion_<core>_init()`; on the\n"
         "APU pass the `mmap()`/UIO virtual address for the same register block.\n"
     )
@@ -168,7 +169,7 @@ def main() -> int:
             for bit in sorted(build_dir.glob(f"{design}*.bit")):
                 artifacts[bit.name] = bit
             for run_bit in sorted(
-                (build_dir / "project" / f"{design}.runs" / "impl_1").glob("*.bit")
+                (build_dir / f"{design}.runs" / "impl_1").glob("*.bit")
             ):
                 artifacts[f"{design}.bit"] = run_bit
                 break
@@ -179,6 +180,10 @@ def main() -> int:
             )
 
     ips = read_ip_list(project_dir / "ip.list")
+    valid_ips = set(board_registry.list_ips())
+    for ip_name in ips:
+        if ip_name not in valid_ips or "/" in ip_name or "\\" in ip_name or ip_name in {".", ".."}:
+            die(f"{project_dir.relative_to(ROOT)}/ip.list references invalid IP '{ip_name}'")
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
@@ -195,22 +200,43 @@ def main() -> int:
         print("WARNING: " + msg + "; staging firmware-only release", file=sys.stderr)
 
     # Device-tree overlays.
-    overlays = sorted((project_dir / "overlay").glob("*.dts")) if (project_dir / "overlay").is_dir() else []
     if is_zion:
         overlay = ROOT / "projects" / "zion" / "overlay" / "zion-overlay.dts"
         if overlay.is_file():
             shutil.copy2(overlay, out_dir / "zion-overlay.dts")
             compile_overlay(out_dir / "zion-overlay.dts", out_dir / "zion.dtbo")
-    for dts in overlays:
-        dst = out_dir / dts.name
-        shutil.copy2(dts, dst)
-        compile_overlay(dst, dst.with_suffix(".dtbo"))
+    else:
+        overlays = sorted(
+            (project_dir / "overlay").glob("*.dts")
+            if (project_dir / "overlay").is_dir() else []
+        )
+        for dts in overlays:
+            dst = out_dir / dts.name
+            shutil.copy2(dts, dst)
+            compile_overlay(dst, dst.with_suffix(".dtbo"))
 
     firmware_files = stage_firmware(project_dir, out_dir, ips)
     shutil.copy2(project_dir / "ip.list", out_dir / "ip.list")
 
     meta = boards[board]
     manifest = out_dir / "manifest.txt"
+
+    def pick(names: list[str], suffix: str) -> str:
+        for name in sorted(names):
+            if name.endswith(suffix):
+                return name
+        return ""
+
+    staged_overlays = [
+        p.name for p in sorted(out_dir.iterdir()) if p.is_file() and p.suffix == ".dtbo"
+    ]
+    firmware_artifact = pick(staged_artifacts, ".bit.bin")
+    xsa_artifact = pick(staged_artifacts, ".xsa")
+    overlay_artifact = (
+        "zion.dtbo"
+        if (out_dir / "zion.dtbo").is_file()
+        else (staged_overlays[0] if staged_overlays else "")
+    )
     lines = [
         f"board={board}",
         f"project={project}",
@@ -218,9 +244,9 @@ def main() -> int:
         f"board_part={meta.board_part or 'kria_som'}",
         f"family={meta.family}",
         f"revision={git_revision()}",
-        f"firmware={'zion.bit.bin' if is_zion else ''}",
-        f"overlay={'zion.dtbo' if is_zion else ''}",
-        f"xsa={'zion.xsa' if is_zion else ''}",
+        f"firmware={firmware_artifact}",
+        f"overlay={overlay_artifact}",
+        f"xsa={xsa_artifact}",
         f"artifacts={' '.join(sorted(staged_artifacts)) if staged_artifacts else 'none'}",
         f"ip_count={len(ips)}",
         f"ips={' '.join(ips)}",

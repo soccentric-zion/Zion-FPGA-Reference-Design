@@ -103,7 +103,9 @@ Every `ip/<core>/src/` directory is self-contained and portable C99:
 - `reg_map.h` — register offsets, bit-field macros and packed register struct
   (or an explicit `HAS_MMIO 0u` declaration for non-MMIO/scaffold cores)
 - `<core>.h` / `<core>.c` — `zion_<core>_init()` plus checked register helpers
-  and core-specific accessors
+  and core-specific accessors. Filenames are the lower-case, underscore-sanitised
+  core name (e.g. `pwm_w_int.h`, `xilinx_com_user_alpha_control_1_0.h`); the
+  register-map header is always literally `reg_map.h`.
 
 Use the same source on RPU bare-metal (pass the PL physical base address) and
 on the APU/Linux side (pass the `mmap()`/UIO virtual address). `make lint` /

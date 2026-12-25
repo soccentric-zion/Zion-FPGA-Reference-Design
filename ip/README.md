@@ -187,7 +187,11 @@ firmware and APU/Linux applications:
   real RTL/register definitions replace them.
 - `<core>.h` — driver instance type and API declarations (`zion_<core>_init`,
   bounds/alignment-checked raw `read_reg`/`write_reg`/`reg_modify` helpers for MMIO
-  cores, and core-specific accessors where the register fields are known).
+  cores, and core-specific accessors where the register fields are known). The
+  header/source filename is the lower-case, underscore-sanitised core name (for
+  example `pwm_w_int.h` for `PWM_w_Int` and
+  `xilinx_com_user_alpha_control_1_0.h` for
+  `xilinx.com_user_alpha_control_1.0`).
 - `<core>.c` — portable C99 implementation with no libc or Xilinx BSP dependency.
 
 Both RPU and APU applications use the same API: the RPU passes the PL physical
@@ -195,7 +199,8 @@ address, while the APU passes the virtual address returned by `mmap()`/UIO for t
 same block. Copy `ip/<core>/src/` into the firmware tree; each directory is
 self-contained and includes `reg_map.h` locally. `python3 scripts/check_ip.py`
 (and therefore `make lint`) verifies that all three files exist and compiles every
-driver with `-std=c99 -Wall -Wextra -Werror` when a host C compiler is available.
+driver with `-std=c11 -Wall -Wextra -Werror` (C99-compatible sources; C11 enables
+the register-layout `_Static_assert` guards) when a host C compiler is available.
 
 ## Static validation
 

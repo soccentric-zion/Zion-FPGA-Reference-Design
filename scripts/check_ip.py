@@ -90,14 +90,15 @@ def check_component(component: Path) -> list[str]:
         component_text = component.read_text(errors="ignore")
     except OSError:
         component_text = ""
-    if (
-        "<xilinx:supportedFamilies>" in component_text
-        and "zynquplus" not in component_text
-    ):
+    if "<xilinx:supportedFamilies>" not in component_text:
+        errors.append(f"{label}: missing xilinx:supportedFamilies declaration")
+    elif ">zynquplus<" not in component_text:
         errors.append(
             f"{label}: supportedFamilies does not include zynquplus "
             "(required for Kria/UltraScale+ boards)"
         )
+    if ">ZYNQUPLUS<" in component_text:
+        errors.append(f"{label}: use lowercase 'zynquplus' family name, not ZYNQUPLUS")
     return errors
 
 
@@ -206,7 +207,7 @@ def check_c_driver(core_dir: Path) -> tuple[list[str], int, list[Path]]:
                     proc = subprocess.run(
                         [
                             cc,
-                            "-std=c99",
+                            "-std=c11",
                             "-Wall",
                             "-Wextra",
                             "-Werror",

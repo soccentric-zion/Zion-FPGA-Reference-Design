@@ -167,7 +167,7 @@ add-ip project-add-ip remove-ip:
 # set on a new project, those catalog IP are added to its ip.list.
 project: check-board check-vivado
 	@for b in $(BOARD); do \
-		if [ "$(PROJECT)" = "zion" ] || { [ -z "$(PROJECT)" ] && { [ "$$b" = "kr260" ] || [ "$$b" = "kv260" ]; }; }; then \
+		if { [ "$$b" = "kr260" ] || [ "$$b" = "kv260" ]; } && { [ -z "$(PROJECT)" ] || [ "$(PROJECT)" = "zion" ]; }; then \
 			xpr=build/$$b/project/zion_$$b.xpr; \
 			if [ -f "$$xpr" ] && [ "$(FORCE)" != "1" ]; then \
 				echo "==> project $$b: reusing $$xpr (FORCE=1 to recreate)"; \
@@ -196,7 +196,7 @@ project: check-board check-vivado
 
 bitstream: project
 	@for b in $(BOARD); do \
-		if [ "$(PROJECT)" = "zion" ] || { [ -z "$(PROJECT)" ] && { [ "$$b" = "kr260" ] || [ "$$b" = "kv260" ]; }; }; then \
+		if { [ "$$b" = "kr260" ] || [ "$$b" = "kv260" ]; } && { [ -z "$(PROJECT)" ] || [ "$(PROJECT)" = "zion" ]; }; then \
 			echo "==> bitstream $$b"; \
 			$(VIVADO_BATCH) -source scripts/build.tcl -tclargs $$b $(JOBS) || exit 1; \
 		else \

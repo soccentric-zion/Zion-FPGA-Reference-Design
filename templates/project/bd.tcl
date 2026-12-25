@@ -18,6 +18,11 @@ proc create_project_bd {design_name family} {
         apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 \
             -config {make_external "FIXED_IO, DDR" apply_board_preset "1" \
                      Master "Disable" Slave "Disable"} $ps
+        set_property -dict [list \
+            CONFIG.PCW_USE_M_AXI_GP0 {0} \
+            CONFIG.PCW_USE_M_AXI_GP1 {0} \
+            CONFIG.PCW_USE_FABRIC_INTERRUPT {0} \
+        ] $ps
         set ps_clk [get_bd_pins ps7_0/FCLK_CLK0]
         set ps_rstn [get_bd_pins ps7_0/FCLK_RESET0_N]
     } else {

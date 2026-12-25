@@ -32,6 +32,7 @@ META_FIELDS = (
     "som_patterns",
     "carrier_candidates",
     "connectors",
+    "board_connections",
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -56,15 +57,22 @@ def parse_ips(raw: str) -> list[str]:
     return names
 
 
+CUSTOM_IFACE_XML_RE = re.compile(
+    r'(?:spirit:)?vendor="custom\.com"\s+(?:spirit:)?library="interface"'
+    r'|(?:spirit:)?library="interface"\s+(?:spirit:)?vendor="custom\.com"'
+)
+
+
 def needs_interfaces(names: list[str]) -> bool:
     for name in names:
-        candidates = [
-            IP_ROOT / name / "component.xml",
-            IP_ROOT / name / f"{name}.tcl",
-        ]
-        for path in candidates:
-            if path.is_file() and "custom.com:interface:" in path.read_text(errors="ignore"):
-                return True
+        if name == "interfaces":
+            continue
+        comp = IP_ROOT / name / "component.xml"
+        if comp.is_file() and CUSTOM_IFACE_XML_RE.search(comp.read_text(errors="ignore")):
+            return True
+        tcl = IP_ROOT / name / f"{name}.tcl"
+        if tcl.is_file() and "custom.com:interface:" in tcl.read_text(errors="ignore"):
+            return True
     return False
 
 
@@ -114,22 +122,19 @@ def template_text(name: str, values: dict[str, str]) -> str:
 
 def meta_text(board: board_registry.Board, project: str) -> str:
     values = {
-        "board": board.name,
-        "project": project,
-        "part": board.part,
-        "board_part": board.board_part,
-        "board_part_kind": board.board_part_kind,
-        "family": board.family,
-        "bdf_repo": "1" if board.bdf_repo else "0",
-        "template": "zion-template-v1",
-        "som_patterns": " ".join(board.som_patterns),
-        "carrier_candidates": " ".join(board.carrier_candidates),
-        "connectors": " ".join(board.connectors),
+        "BOARD": board.name,
+        "PROJECT": project,
+        "PART": board.part,
+        "BOARD_PART": board.board_part,
+        "BOARD_PART_KIND": board.board_part_kind,
+        "FAMILY": board.family,
+        "BDF_REPO": "1" if board.bdf_repo else "0",
+        "SOM_PATTERNS": " ".join(board.som_patterns),
+        "CARRIER_CANDIDATES": " ".join(board.carrier_candidates),
+        "CONNECTORS": " ".join(board.connectors),
+        "BOARD_CONNECTIONS": " ".join(board.board_connections),
     }
-    lines = ["# Generated project metadata (used by scripts/create_generic_project.tcl)."]
-    for key in META_FIELDS:
-        lines.append(f"{key}={values[key]}")
-    return "\n".join(lines) + "\n"
+    return template_text("project.meta", values)
 
 
 def cmd_new_project(args: argparse.Namespace) -> int:
@@ -144,11 +149,18 @@ def cmd_new_project(args: argparse.Namespace) -> int:
             f"invalid project name '{args.project}' (use letters, digits, '_', '-', '.')"
         )
     project_dir = PROJECTS_ROOT / board.name / args.project
-    if project_dir.exists() and not args.force:
-        die(
-            f"project already exists: {project_dir.relative_to(ROOT)} "
-            "(use FORCE=1/--force to overwrite template files)"
-        )
+    if project_dir.exists():
+        is_generated_template = (project_dir / "project.meta").is_file()
+        if not args.force:
+            die(
+                f"project already exists: {project_dir.relative_to(ROOT)} "
+                "(use FORCE=1/--force to overwrite template files)"
+            )
+        if not is_generated_template:
+            die(
+                f"refusing to overwrite non-template project {project_dir.relative_to(ROOT)} "
+                "with --force; update its ip.list with 'make add-ip' instead"
+            )
     ips = ensure_interfaces(parse_ips(args.ips))
     project_dir.mkdir(parents=True, exist_ok=True)
 
@@ -165,7 +177,10 @@ def cmd_new_project(args: argparse.Namespace) -> int:
     (project_dir / "constraints.xdc").write_text(template_text("constraints.xdc", values))
     (project_dir / "create_project.tcl").write_text(template_text("create_project.tcl", values))
     (project_dir / "README.md").write_text(template_text("README.md", values))
-    write_ip_list(project_dir / "ip.list", args.project, ips)
+    ip_list_text = template_text("ip.list", values)
+    if ips:
+        ip_list_text = ip_list_text.rstrip("\n") + "\n" + "\n".join(ips) + "\n"
+    (project_dir / "ip.list").write_text(ip_list_text)
     print(f"INFO: created template project {project_dir.relative_to(ROOT)}")
     print(f"INFO: board={board.name} part={board.part} family={board.family}")
     if ips:
@@ -212,6 +227,8 @@ def cmd_add_ip(args: argparse.Namespace) -> int:
     if args.remove:
         removed = [n for n in requested if n in names]
         names = [n for n in names if n not in requested]
+        if "interfaces" in names and not needs_interfaces(names):
+            names.remove("interfaces")
         write_ip_list(ip_list, project, names)
         print(
             f"INFO: removed from {ip_list.relative_to(ROOT)}: "
