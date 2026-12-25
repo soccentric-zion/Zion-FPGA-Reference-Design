@@ -194,6 +194,8 @@ if {[llength $xdc_files] > 0} {
 }
 
 # Build the project block design from the project's bd.tcl template.
+set ::vz_project_dir $project_dir
+set ::vz_repo_root   $repo_root
 source [file join $project_dir bd.tcl]
 if {[llength [info procs create_project_bd]] == 0} {
     vz_die "$project_dir/bd.tcl does not define create_project_bd"

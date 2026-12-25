@@ -37,7 +37,10 @@ This creates `projects/<board>/<project>/` with:
 
 - `project.meta` — board/part/board_part/family metadata
 - `bd.tcl` — baseline block design (`create_project_bd`: board PS preset +
-  `proc_sys_reset`), customizable per project
+  `proc_sys_reset` + one instance of every IP in `ip.list`; AXI4-Lite slaves are
+  auto-connected through a SmartConnect with automatic address assignment,
+  clock/reset pins are connected to the PS domain, scalar inputs are tied off
+  and non-AXI bus interfaces are exposed as BD ports), customizable per project
 - `constraints.xdc` — project-local constraints
 - `ip.list` — selected catalog IP (managed by `make add-ip`/`remove-ip`)
 - `create_project.tcl` — entry note pointing at the Make targets

@@ -103,10 +103,13 @@ make ship        BOARD=kr260                     # Zion firmware-contract releas
 
 `make new-project` (no Vivado needed) creates `projects/<board>/<project>/`
 from `templates/project/` with `project.meta`, `bd.tcl`, `constraints.xdc` and
-`ip.list`. `make project BOARD=kr260|kv260` with no `PROJECT` still creates the
-original Zion design; any other board without `PROJECT` defaults to the
-`template` project. See [docs/project-workflow.md](docs/project-workflow.md)
-for the complete workflow and the firmware driver contract.
+`ip.list`. Every IP in `ip.list` is packaged (all implemented catalog cores have
+`component.xml`) and instantiated in the block design by `bd.tcl`; AXI4-Lite
+slaves are connected through a SmartConnect with automatic address assignment.
+`make project BOARD=kr260|kv260` with no `PROJECT` still creates the original
+Zion design; any other board without `PROJECT` defaults to the `template`
+project. See [docs/project-workflow.md](docs/project-workflow.md) for the
+complete workflow and the firmware driver contract.
 
 Every IP core under `ip/<core>/src/` carries a portable C99 firmware driver
 (`reg_map.h`, `<core>.h`, `<core>.c`) usable from both RPU bare-metal and
