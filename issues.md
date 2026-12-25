@@ -320,3 +320,25 @@ Vivado 2025.2 `make project` / `make bitstream` / `make sim` run, the licensed
 physical PMOD header order, KV260 connector list completeness, and the
 cross-repo follow-ups listed above. The 2024.1 end-to-end `make all` run
 (recorded in README) covers both carrier artifacts and 23 migrated projects.
+
+
+---
+
+## Third review pass — task.md (current)
+
+A further static review of the full tree (scripts, Zion design, IP catalog, migrated
+HDL projects and docs) is tracked item-by-item in [`task.md`](task.md). The
+statically actionable findings were fixed in follow-up commits; see `task.md` for the
+per-item status and verification notes.
+
+Items that still require hardware, Vivado 2025.2, licensed IP, or another repository:
+
+- Real Vivado 2025.2 `make project` / `make bitstream` / `make sim` / `make ip-package`
+  run and hardware smoke tests for KR260/KV260 PMOD GPIO/INTC and the new `zion_ctrl`
+  block.
+- KR260 PMOD pin mapping/header order verification and electrical bank assumptions.
+- `uz7ev_evcc/hdmi` and `uz7ev_evcc/hdmi_v` licensed HDMI RX/TX builds.
+- `meta-zion` `zion-fpga-loader` recipe installation of `zion.bit.bin` + `zion.dtbo`,
+  and confirmation of the authoritative SDT/lopper overlay.
+- RPU-side (`Zion-RPU`) interrupt ownership/firmware hand-off for the PL block.
+- `herdr.sh` fleet sync (ISSUE-15, external fleet tooling).

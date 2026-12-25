@@ -3,34 +3,56 @@
 Source of truth: `projects/zion/bd/zion_bd.tcl`. Keep this file in sync with it. Same map on
 KR260 and KV260; only the pin constraints differ.
 
-**Status:** designed, not yet built in Vivado or checked on hardware.
+**Status:** designed, not yet built in Vivado 2025.2 or checked on hardware. `zion_ctrl`
+is implemented as a small reference AXI4-Lite block; the DMA window remains reserved.
 
 ## AXI address map
 
 The PL peripherals sit behind `M_AXI_HPM0_FPD` (32-bit data, `pl_clk0` = 100 MHz),
 whose window starts at `0xA000_0000`.
 
-| Peripheral   | IP                | Base          | Size   | Linux compatible               |
-|--------------|-------------------|---------------|--------|--------------------------------|
-| `axi_gpio_0` | AXI GPIO 2.0      | `0xA002_0000` | 64 KiB | `xlnx,xps-gpio-1.00.a`         |
-| `axi_intc_0` | AXI INTC 4.1      | `0xA003_0000` | 64 KiB | `xlnx,xps-intc-1.00.a`         |
+| Peripheral   | IP                 | Base          | Size   | Linux compatible               |
+|--------------|--------------------|---------------|--------|--------------------------------|
+| `zion_ctrl_0`| ZION v1.0 control  | `0xA000_0000` | 64 KiB | `soccentric,zion-ctrl-1.0`     |
+| `axi_gpio_0` | AXI GPIO 2.0       | `0xA002_0000` | 64 KiB | `xlnx,xps-gpio-1.00.a`         |
+| `axi_intc_0` | AXI INTC 4.1       | `0xA003_0000` | 64 KiB | `xlnx,xps-intc-1.00.a`         |
 
 Reserved, not implemented yet:
 
 | Window        | Reserved for                                            |
 |---------------|---------------------------------------------------------|
-| `0xA000_0000` | Zion "ZION" AXI register block, control window (Zion-HAL `platform_zynq.h`) |
-| `0xA001_0000` | Matching DMA window                                     |
+| `0xA001_0000` | Matching DMA window (`zion_ctrl_0` CAPS.DMA_PRESENT = 0) |
 
-`0xA000_0000`/`0xA001_0000` are deliberately kept free instead of holding the
-reference peripherals: they are the most common PL base addresses in AMD's Kria
+`0xA000_0000`/`0xA001_0000` are the most common PL base addresses in AMD's Kria
 examples, and Zion-HAL still probes the Kria node names `a0000000.csi` and
 `a0010000.audio`. Putting the GPIO/INTC there would risk overlapping nodes that
-the base device tree may already declare.
+the base device tree may already declare, so the ZION control block owns
+`0xA000_0000`, the DMA window is reserved at `0xA001_0000`, and the reference
+GPIO/INTC remain at `0xA002_0000`/`0xA003_0000`.
 
 Both the APU (Cortex-A53) and the RPU (Cortex-R5F) can reach these addresses
 through the PS interconnect. The RPU's lower-latency path to the PL is
-`M_AXI_HPM0_LPD` at `0x8000_0000`, which this design does not use yet.
+`M_AXI_HPM0_LPD` at `0x8000_0000`, which this design does not use yet. RPU
+firmware (`Zion-RPU`) still drives PS MIO GPIO and is not wired to this PL
+block; see **APU vs RPU ownership** below for the required hand-off contract.
+
+### ZION v1.0 control block (`zion_ctrl_0`)
+
+Implementation: `projects/zion/rtl/zion_ctrl.v` (reference AXI4-Lite slave,
+32-bit data, 12-bit byte address). Linux driver: `soccentric,zion-ctrl-1.0`
+(UIO or a small platform driver matching the magic value).
+
+| Offset | Register      | Access | Reset        | Notes |
+|--------|---------------|--------|--------------|-------|
+| 0x000  | `MAGIC`       | RO     | `0x5A494F4E` | ASCII `ZION` |
+| 0x004  | `VERSION`     | RO     | `0x0001_0000`| v1.0 |
+| 0x008  | `SCRATCH`     | RW     | 0            | byte-strobe writable |
+| 0x00C  | `CAPS`        | RO     | `0x0000_0001`| bit0 control present, bit1 DMA present (0) |
+| 0x010  | `IRQ_STATUS`  | RW1C   | 0            | pending sources; no sources in v1 |
+| 0x014  | `IRQ_ENABLE`  | RW     | 0            | source enables; no sources in v1 |
+
+The block has no IRQ output in v1; the only PL interrupt source is
+`axi_gpio_0` channel 2. The DMA window (`0xA001_0000`) is not implemented yet.
 
 ### AXI GPIO channels
 
@@ -107,11 +129,15 @@ side may own `axi_intc_0` and `axi_gpio_0` at a time:
 Zion-RPU today drives PS MIO GPIO (`zion_rpu_board.h`), not this PL GPIO. Moving it
 onto `axi_gpio_0` is possible later and would use the RPU path above.
 
-## Device-tree overlay sketch (for the APU case)
+## Device-tree overlay (for the APU case)
 
-Not generated or tested. The authoritative overlay should come from the XSA via
-the SDT / `lopper` flow in meta-zion; this is a cross-check only, and `lopper`
-output should win whenever the two disagree.
+The checked reference overlay source is
+`projects/zion/overlay/zion-overlay.dts`; `make release` stages it with the
+bitstream and compiles `zion.dtbo` when `dtc` is available (`make overlay` also
+compiles it into `build/overlay/`). It has not been tested on hardware. The
+authoritative overlay should come from the XSA via the SDT / `lopper` flow in
+meta-zion; this is a cross-check only, and `lopper` output should win whenever the
+two disagree.
 
 ```dts
 /dts-v1/;
@@ -122,6 +148,12 @@ output should win whenever the two disagree.
 };
 
 &amba {
+    zion_ctrl_0: zion-ctrl@a0000000 {
+        compatible = "soccentric,zion-ctrl-1.0";
+        reg = <0x0 0xa0000000 0x0 0x10000>;
+        clocks = <&zynqmp_clk 71>;       /* PL0_REF */
+    };
+
     axi_intc_0: interrupt-controller@a0030000 {
         compatible = "xlnx,axi-intc-4.1", "xlnx,xps-intc-1.00.a";
         reg = <0x0 0xa0030000 0x0 0x10000>;
@@ -166,8 +198,12 @@ against the SDT output. `&zynqmp_clk 71` is `PL0_REF` on ZynqMP.
 ## For Zion-HAL
 
 Zion-HAL's PS-PL backend opens UIO devices (`/dev/uio0`, `/dev/uio1` in
-`platform_zynq.h`) and expects a "ZION" magic register block. This reference
-design has **no** such register block yet; it only provides the standard AXI
-GPIO and INTC, which is why `0xA000_0000`/`0xA001_0000` are left free for it.
-Until that block exists, use the Linux `gpio-xilinx` driver (`/dev/gpiochipN`,
-label `a0020000.gpio`) or bind `axi_gpio_0` to `uio_pdrv_genirq` instead.
+`platform_zynq.h`) and expects a "ZION" magic register block. `zion_ctrl_0` at
+`0xA000_0000` provides the v1.0 identification/control registers (`MAGIC =
+0x5A494F4E`, `VERSION = 0x0001_0000`) so a UIO/platform probe can validate the
+contract. The DMA window at `0xA001_0000` is still reserved.
+
+For the GPIO/INTC peripherals, use the Linux `gpio-xilinx` driver
+(`/dev/gpiochipN`, label `a0020000.gpio`) or bind `axi_gpio_0` to
+`uio_pdrv_genirq` until a dedicated Zion driver replaces it. Linux must not
+enable SPI 89 simultaneously with RPU firmware (see APU vs RPU ownership above).

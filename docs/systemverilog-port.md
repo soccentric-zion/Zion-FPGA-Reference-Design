@@ -23,7 +23,7 @@ Sandesh Ghimire copyright header. File and folder names were renamed to creative
 | `ip/custom_hdmi_out/hdl/vhdl/adv7511_embed_syncs` (VHDL) | `ip/custom_hdmi_out/hdl/sv_forge/sync_stitcher_adv7511.sv` |
 | `ip/custom_hdmi_out/hdl/vhdl/custom_hdmi_out` (VHDL) | `ip/custom_hdmi_out/hdl/sv_forge/hdmi_egress_sculptor.sv` |
 | `ip/debounce/hdl/vhdl/debounce` (VHDL) | `ip/debounce/hdl/sv_forge/glitch_tamer.sv` |
-| `ip/hdmi_720p/hdl/vhdl/adv7511_embed_syncs` (VHDL) | `ip/hdmi_720p/hdl/sv_forge/sync_stitcher_720p.sv` |
+| `ip/hdmi_720p/hdl/vhdl/adv7511_embed_syncs` (VHDL) | `ip/hdmi_720p/hdl/sv_forge/sync_stitcher_720p.sv` (module `hdmi_720p_embed_syncs`, renamed to avoid a duplicate module name with `custom_hdmi_out`) |
 | `ip/hdmi_720p/hdl/vhdl/colour_space_conversion` (VHDL) | `ip/hdmi_720p/hdl/sv_forge/hue_alchemist.sv` |
 | `ip/hdmi_720p/hdl/vhdl/convert_444_422` (VHDL) | `ip/hdmi_720p/hdl/sv_forge/chroma_compressor.sv` |
 | `ip/hdmi_720p/hdl/vhdl/hdmi` (VHDL) | `ip/hdmi_720p/hdl/sv_forge/hdmi_720p_weaver.sv` |
@@ -70,7 +70,7 @@ Sandesh Ghimire copyright header. File and folder names were renamed to creative
 | `ip/spi_interface/spi_rcv_shift_reg` (VHDL) | `ip/spi_interface/sv_forge/spi_receiver_snake.sv` |
 | `ip/spi_interface/spi_xmit_shift_reg` (VHDL) | `ip/spi_interface/sv_forge/spi_transmitter_snake.sv` |
 | `ip/spi_interface/upcnt5` (VHDL) | `ip/spi_interface/sv_forge/quinary_counter.sv` |
-| `ip/v_osd_v6_0/hdl/v_osd_v6_0_vh_rfs` (VHDL) | `ip/v_osd_v6_0/hdl/sv_forge/chromatic_overlay_v6.sv` |
+| `ip/v_osd_v6_0/hdl/v_osd_v6_0_vh_rfs` (VHDL, encrypted) | `ip/v_osd_v6_0/hdl/sv_forge/chromatic_overlay_v6.sv` (port-compatible shell, module `v_osd_v6_0`; no logic/cmodel) |
 | `ip/vtiming_gen/hdl/vhdl/vtiming_gen` (VHDL) | `ip/vtiming_gen/hdl/sv_forge/raster_timing_architect.sv` |
 | `ip/zed_ali3_controller/hdl/vhdl/clock_generator_pll_7_to_1_diff_sdr` (VHDL) | `ip/zed_ali3_controller/hdl/sv_forge/seven_to_one_clock_pll.sv` |
 | `ip/zed_ali3_controller/hdl/vhdl/serdes_7_to_1_diff_sdr` (VHDL) | `ip/zed_ali3_controller/hdl/sv_forge/seven_to_one_serdes.sv` |

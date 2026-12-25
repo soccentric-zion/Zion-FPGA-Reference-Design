@@ -7,10 +7,11 @@ IP catalog in `../ip/`.
 
 `zion/` holds the Kria K26 reference design used by `make project BOARD=kr260|kv260`:
 
-- `bd/zion_bd.tcl`
-- `constraints/`
-- `rtl/`
-- `tb/`
+- `bd/zion_bd.tcl` (PS, ZION control block, AXI GPIO/INTC, synchronizer)
+- `constraints/` (shared PMOD + per-board overrides)
+- `rtl/` (`zion_gpio_sync.v`, `zion_ctrl.v`)
+- `tb/` (`zion_gpio_sync_tb.v`, `zion_ctrl_tb.v`)
+- `overlay/` (`zion-overlay.dts`, reference device-tree overlay)
 - `ip.list` (currently empty; only AMD catalog IP is used)
 
 ## Migrated hdl projects
@@ -34,8 +35,11 @@ make hdl-project HDL_BOARD=u96v2_sbc HDL_PROJECT=base
 or directly:
 
 ```sh
-vivado -mode batch -source scripts/create_hdl_project.tcl -tclargs u96v2_sbc base
+vivado -mode batch -source scripts/create_hdl_project.tcl -tclargs u96v2_sbc base [jobs]
 ```
+
+Use `HDL_CLEAN=yes` to open and reset an existing migrated project instead of
+recreating it; `JOBS=<n>` controls parallel jobs for `hdl-project`/`hdl-all`.
 
 The migrated hdl designs rely on the `custom-tria` board definition files. Those
 are vendored under [`../bdf/`](../bdf/README.md) and registered automatically in
@@ -49,6 +53,8 @@ List every migrated board/variant and validate its project files without Vivado:
 ```sh
 make boards
 make check-boards
+make ip-check
+make lint
 ```
 
 Build one, all migrated HDL projects, or everything (Zion KR260/KV260 bitstreams
@@ -59,6 +65,8 @@ make hdl-project HDL_BOARD=u96v2_sbc HDL_PROJECT=base
 make hdl-all
 make all-boards     # every board/project
 make all            # alias for all-boards
+make sim            # Zion RTL testbenches in XSim (sync + zion_ctrl)
+make release BOARD=kr260  # stage zion.bit.bin/.xsa/overlay + SHA256SUMS
 ```
 
 `HDL_PROJECTS` is discovered from `projects/*/*/create_project.tcl`, so every

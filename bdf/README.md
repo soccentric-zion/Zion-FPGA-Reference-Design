@@ -15,8 +15,10 @@ installation or on a sibling `bdf` checkout from the original hdl flow.
   `ultrazed_3eg_pciecc`, `ultrazed_7ev_cc` and `zub1cg`.
 - The board `vendor` attribute is rewritten from `Avnet-tria` to `custom-tria` so the
   board parts referenced by the migrated hdl scripts
-  (`custom-tria:<board>:part0:<version>`) resolve unchanged. Nothing else in the
-  upstream definitions is modified.
+  (`custom-tria:<board>:part0:<version>`) resolve unchanged. `scripts/check_boards.py`
+  checks board-part names, connector names and `apply_board_connection` interface
+  names against these definitions with exact case (`Ultra96v2`, `ZUBoard_1CG`).
+  Nothing else in the upstream definitions is modified.
 
 `scripts/create_hdl_project.tcl` adds this directory to `board.repoPaths`, so
 `make hdl-project`, `make hdl-all`, `make all-boards` and `make all` work from a clean
