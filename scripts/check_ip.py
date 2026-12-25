@@ -9,6 +9,8 @@ Checks without needing Vivado:
   - every logo/file path referenced by packaging Tcl exists
   - duplicate module/package declarations across catalog HDL files
   - every directory listed in the ip/README.md catalog table exists
+  - every core has src/reg_map.h, a C header and a C source file
+  - every C driver compiles cleanly with a host C99 compiler when available
 
 Exits non-zero if any check fails.
 """
@@ -16,7 +18,10 @@ Exits non-zero if any check fails.
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -148,6 +153,64 @@ def check_packaging_tcl(tcl: Path) -> list[str]:
     return errors
 
 
+
+def check_c_driver(core_dir: Path) -> tuple[list[str], int, list[Path]]:
+    """Validate the firmware C driver under ip/<core>/src/."""
+    errors: list[str] = []
+    label = str(core_dir.relative_to(ROOT))
+    src = core_dir / "src"
+    if not src.is_dir():
+        return [f"{label}: missing src/ directory for firmware drivers"], 0, []
+
+    reg_map = src / "reg_map.h"
+    if not reg_map.is_file():
+        errors.append(f"{label}: missing src/reg_map.h")
+    headers = sorted(
+        p for p in src.glob("*.h") if p.name != "reg_map.h"
+    )
+    sources = sorted(src.glob("*.c"))
+    if not headers:
+        errors.append(f"{label}: src/ has no driver header (.h) besides reg_map.h")
+    if not sources:
+        errors.append(f"{label}: src/ has no driver source (.c)")
+
+    # Each source should be able to include its own directory headers.
+    if sources:
+        cc = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+        if cc is None:
+            print(
+                "WARNING: no C compiler found; skipping driver syntax/compile check",
+                file=sys.stderr,
+            )
+        else:
+            for source in sources:
+                with tempfile.TemporaryDirectory(prefix="zion-ip-cc-") as tmp:
+                    obj = Path(tmp) / (source.stem + ".o")
+                    proc = subprocess.run(
+                        [
+                            cc,
+                            "-std=c99",
+                            "-Wall",
+                            "-Wextra",
+                            "-Werror",
+                            "-I",
+                            str(src),
+                            "-c",
+                            str(source),
+                            "-o",
+                            str(obj),
+                        ],
+                        capture_output=True,
+                        text=True,
+                    )
+                    if proc.returncode != 0:
+                        detail = (proc.stderr or proc.stdout).strip().splitlines()
+                        first = detail[0] if detail else "compiler failed"
+                        errors.append(
+                            f"{label}/{source.name}: C driver compile failed: {first}"
+                        )
+    return errors, len(sources), headers
+
 def check_duplicate_declarations() -> tuple[list[str], int]:
     declarations: dict[str, list[Path]] = {}
     pattern = re.compile(
@@ -215,10 +278,17 @@ def main() -> int:
     readme_errors, readme_entries = check_readme_catalog()
     errors.extend(readme_errors)
 
+    core_dirs = sorted(p for p in IP_ROOT.iterdir() if p.is_dir())
+    driver_count = 0
+    for core_dir in core_dirs:
+        driver_errors, count, _headers = check_c_driver(core_dir)
+        errors.extend(driver_errors)
+        driver_count += count
+
     summary = (
         f"{len(components)} component packages, {len(packaging_tcls)} packaging Tcl "
         f"scripts, {declaration_count} HDL declarations, {readme_entries} README "
-        "catalog entries"
+        f"catalog entries, {len(core_dirs)} C driver directories ({driver_count} sources)"
     )
     if errors:
         for err in errors:

@@ -174,6 +174,29 @@ already configured).
 - These ported cores have no simulation regression tests in this repository;
   verify behaviour in Vivado/XSim before relying on them.
 
+## Firmware C drivers (`src/`)
+
+Every catalog core (including scaffolds and `interfaces`) carries a self-contained
+C driver under `ip/<core>/src/` so the same code can be dropped into RPU bare-metal
+firmware and APU/Linux applications:
+
+- `reg_map.h` — the core register map: block size, register offsets, bit-field
+  shift/mask macros, and (where the core has an AXI4-Lite register interface) a
+  packed `volatile uint32_t` register struct. Cores without an MMIO interface state
+  `ZION_<CORE>_HAS_MMIO 0u` and document why; scaffolds set `IS_SCAFFOLD 1u` until
+  real RTL/register definitions replace them.
+- `<core>.h` — driver instance type and API declarations (`zion_<core>_init`,
+  bounds/alignment-checked raw `read_reg`/`write_reg`/`reg_modify` helpers for MMIO
+  cores, and core-specific accessors where the register fields are known).
+- `<core>.c` — portable C99 implementation with no libc or Xilinx BSP dependency.
+
+Both RPU and APU applications use the same API: the RPU passes the PL physical
+address, while the APU passes the virtual address returned by `mmap()`/UIO for the
+same block. Copy `ip/<core>/src/` into the firmware tree; each directory is
+self-contained and includes `reg_map.h` locally. `python3 scripts/check_ip.py`
+(and therefore `make lint`) verifies that all three files exist and compiles every
+driver with `-std=c99 -Wall -Wextra -Werror` when a host C compiler is available.
+
 ## Static validation
 
 Run the catalog checker from the repository root:
