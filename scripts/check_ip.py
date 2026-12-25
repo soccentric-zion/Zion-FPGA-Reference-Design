@@ -86,6 +86,18 @@ def check_component(component: Path) -> list[str]:
                         f"{label}: modelName '{model}' does not match a "
                         "module/entity in package HDL"
                     )
+    try:
+        component_text = component.read_text(errors="ignore")
+    except OSError:
+        component_text = ""
+    if (
+        "<xilinx:supportedFamilies>" in component_text
+        and "zynquplus" not in component_text
+    ):
+        errors.append(
+            f"{label}: supportedFamilies does not include zynquplus "
+            "(required for Kria/UltraScale+ boards)"
+        )
     return errors
 
 
@@ -150,6 +162,11 @@ def check_packaging_tcl(tcl: Path) -> list[str]:
     for ref in sorted(file_refs):
         if not (core_dir / ref).is_file():
             errors.append(f"{label}: referenced file missing: {ref}")
+    if "supported_families" in text and "ZYNQUPLUS" not in text:
+        errors.append(
+            f"{label}: supported_families does not include ZYNQUPLUS "
+            "(required for Kria/UltraScale+ boards)"
+        )
     return errors
 
 

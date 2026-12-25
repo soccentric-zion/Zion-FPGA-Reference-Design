@@ -11,6 +11,10 @@ under projects/<board>/<variant>/ without needing Vivado:
   - local constraint files referenced by import_files exist and no orphan XDC
   - no VHDL source files remain in the RTL catalog
 
+  - generated template projects under projects/<board>/<project>/ (project.meta)
+    have the template files, metadata consistent with the board registry, and
+    a valid ip.list
+
 Exits non-zero if any board cannot be resolved.
 """
 
@@ -22,6 +26,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import board_registry  # noqa: E402
 
 BOARD_PART_RE = re.compile(
     r"custom-tria:([A-Za-z0-9_]+):([A-Za-z0-9_]+):([0-9][0-9.]*)"
@@ -238,17 +244,124 @@ def check_hdl_project(
     return errors
 
 
+
+def read_project_meta(path: Path) -> tuple[dict[str, str], list[str]]:
+    meta: dict[str, str] = {}
+    errors: list[str] = []
+    for lineno, raw in enumerate(path.read_text(errors="ignore").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "=" not in line:
+            errors.append(f"{path.relative_to(ROOT)}:{lineno}: malformed metadata line")
+            continue
+        key, value = line.split("=", 1)
+        meta[key.strip()] = value.strip()
+    return meta, errors
+
+
+def check_template_project(
+    project_script: Path, registry: dict[str, board_registry.Board]
+) -> list[str]:
+    errors: list[str] = []
+    variant_dir = project_script.parent
+    board = variant_dir.parent.name
+    project = variant_dir.name
+    label = f"{board}/{project}"
+    for name in ("project.meta", "bd.tcl", "constraints.xdc", "ip.list"):
+        if not (variant_dir / name).is_file():
+            errors.append(f"{label}: missing template file {name}")
+
+    meta_path = variant_dir / "project.meta"
+    if meta_path.is_file():
+        meta, meta_errors = read_project_meta(meta_path)
+        errors.extend(f"{label}: {e}" for e in meta_errors)
+        for key in ("board", "project", "part", "family", "template"):
+            if not meta.get(key):
+                errors.append(f"{label}: project.meta missing '{key}'")
+        if meta.get("board") and meta["board"] != board:
+            errors.append(
+                f"{label}: project.meta board='{meta['board']}' does not match path"
+            )
+        if meta.get("project") and meta["project"] != project:
+            errors.append(
+                f"{label}: project.meta project='{meta['project']}' does not match path"
+            )
+        reg_board = registry.get(board)
+        if reg_board is None:
+            errors.append(f"{label}: board '{board}' is not in the board registry")
+        else:
+            if meta.get("part") and meta["part"] != reg_board.part:
+                errors.append(
+                    f"{label}: project.meta part='{meta.get('part')}' does not match "
+                    f"registry part '{reg_board.part}'"
+                )
+            if meta.get("family") and meta["family"] != reg_board.family:
+                errors.append(
+                    f"{label}: project.meta family='{meta.get('family')}' does not match "
+                    f"registry family '{reg_board.family}'"
+                )
+            if reg_board.board_part and meta.get("board_part") != reg_board.board_part:
+                errors.append(
+                    f"{label}: project.meta board_part='{meta.get('board_part')}' does not "
+                    f"match registry board_part '{reg_board.board_part}'"
+                )
+
+    bd = variant_dir / "bd.tcl"
+    if bd.is_file() and "proc create_project_bd" not in bd.read_text(errors="ignore"):
+        errors.append(f"{label}: bd.tcl does not define create_project_bd")
+
+    ip_list = variant_dir / "ip.list"
+    if ip_list.is_file():
+        for raw in ip_list.read_text(errors="ignore").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            ip_dir = ROOT / "ip" / line
+            if not ip_dir.is_dir():
+                errors.append(f"{label}: ip.list references unknown IP '{line}'")
+                continue
+            if not (ip_dir / "src" / "reg_map.h").is_file():
+                errors.append(
+                    f"{label}: IP '{line}' has no firmware src/reg_map.h"
+                )
+    return errors
+
 def main() -> int:
     errors = check_zion()
     bdf_parts, bdf_errors = load_bdf_parts()
     errors.extend(bdf_errors)
 
     projects = sorted(ROOT.glob("projects/*/*/create_project.tcl"))
-    if not projects:
+    template_projects = [
+        p for p in projects if (p.parent / "project.meta").is_file()
+    ]
+    hdl_projects = [
+        p for p in projects if not (p.parent / "project.meta").is_file()
+    ]
+    if not hdl_projects:
         errors.append("no migrated HDL projects found under projects/*/*/")
 
-    for script in projects:
+    for script in hdl_projects:
         errors.extend(check_hdl_project(script, bdf_parts))
+
+    try:
+        registry = board_registry.load_boards()
+    except ValueError as exc:
+        errors.append(f"board registry: {exc}")
+        registry = {}
+
+    for script in template_projects:
+        errors.extend(check_template_project(script, registry))
+
+    # Every BDF board family used by a migrated project must be resolvable via
+    # the shared board registry so the template flow can target it.
+    for project in hdl_projects:
+        board_name = project.parent.parent.name
+        if board_name not in registry:
+            errors.append(
+                f"{board_name}: migrated board has no entry in the board registry"
+            )
 
     vhdl = sorted(
         p
@@ -263,13 +376,17 @@ def main() -> int:
             print(f"ERROR: {err}", file=sys.stderr)
         return 1
 
-    names = [f"{p.parent.parent.name}/{p.parent.name}" for p in projects]
+    hdl_names = [f"{p.parent.parent.name}/{p.parent.name}" for p in hdl_projects]
+    tpl_names = [f"{p.parent.parent.name}/{p.parent.name}" for p in template_projects]
     print(
-        f"OK: zion (kr260 kv260) + {len(names)} HDL projects + "
+        f"OK: zion (kr260 kv260) + {len(hdl_names)} HDL projects + "
+        f"{len(tpl_names)} template projects + {len(registry)} registered boards + "
         f"{len(bdf_parts)} BDF parts valid"
     )
-    for name in names:
-        print(f"  - {name}")
+    for name in hdl_names:
+        print(f"  - hdl {name}")
+    for name in tpl_names:
+        print(f"  - template {name}")
     return 0
 
 

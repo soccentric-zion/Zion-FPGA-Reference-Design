@@ -14,6 +14,18 @@ IP catalog in `../ip/`.
 - `overlay/` (`zion-overlay.dts`, reference device-tree overlay)
 - `ip.list` (currently empty; only AMD catalog IP is used)
 
+## Template projects (any board, any IP)
+
+`make new-project BOARD=<board> PROJECT=<name> [IPS="..."]` creates
+`projects/<board>/<project>/` from `templates/project/` for any of the 16
+registered boards (Kria `kr260`/`kv260` plus all vendored Avnet/Tria board
+families). A template project contains `project.meta`, `bd.tcl`,
+`constraints.xdc`, `ip.list` and `create_project.tcl`; `make add-ip` / `make
+remove-ip` manage its IP selection and `make project` / `make bitstream` /
+`make ship` create, build and package it. A board with no `PROJECT` uses the
+default `template` project; `kr260`/`kv260` with no `PROJECT` still use the
+`zion` reference design. See [`docs/project-workflow.md`](../docs/project-workflow.md).
+
 ## Migrated hdl projects
 
 `<board>/<variant>/` matches the hdl `boards/<board>/<variant>/` layout. Each
@@ -66,6 +78,7 @@ make hdl-all
 make all-boards     # every board/project
 make all            # alias for all-boards
 make sim            # Zion RTL testbenches in XSim (sync + zion_ctrl)
+make ship           # stage artifacts + firmware drivers + manifest/checksums
 make release BOARD=kr260  # stage zion.bit.bin/.xsa/overlay + SHA256SUMS
 ```
 

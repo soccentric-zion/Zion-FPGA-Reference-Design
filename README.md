@@ -84,6 +84,35 @@ make sim                       # run projects/zion/tb/*_tb.v in XSim (sync + zio
 make clean                     # remove build/ and Vivado scratch files
 ```
 
+### Any board, any IP, template projects
+
+Every registered board (the two Kria carriers plus all 14 Avnet/Tria board
+families under `projects/`) can create a template project, add any catalog IP,
+and ship the result:
+
+```sh
+make boards                                      # every board + project + IP count
+make ip-list                                     # every core in ip/
+make new-project BOARD=u96v2_sbc PROJECT=demo IPS="debounce led_mgr"
+make add-ip      BOARD=u96v2_sbc PROJECT=demo IPS="PWM_w_Int"
+make project     BOARD=u96v2_sbc PROJECT=demo    # Vivado project from the template
+make bitstream   BOARD=u96v2_sbc PROJECT=demo    # build/... -> bit/bit.bin/xsa
+make ship        BOARD=u96v2_sbc PROJECT=demo    # artifacts + firmware drivers + manifest
+make ship        BOARD=kr260                     # Zion firmware-contract release
+```
+
+`make new-project` (no Vivado needed) creates `projects/<board>/<project>/`
+from `templates/project/` with `project.meta`, `bd.tcl`, `constraints.xdc` and
+`ip.list`. `make project BOARD=kr260|kv260` with no `PROJECT` still creates the
+original Zion design; any other board without `PROJECT` defaults to the
+`template` project. See [docs/project-workflow.md](docs/project-workflow.md)
+for the complete workflow and the firmware driver contract.
+
+Every IP core under `ip/<core>/src/` carries a portable C99 firmware driver
+(`reg_map.h`, `<core>.h`, `<core>.c`) usable from both RPU bare-metal and
+APU/Linux applications; `make ship` packages the drivers for the project's
+`ip.list` under `firmware/ip/`.
+
 Optional variables: `JOBS=<n>` (default 4; also passed to migrated HDL builds),
 `VIVADO=<path>`, `FORCE=1` (recreate an existing Zion project), `HDL_CLEAN=yes`
 (reset an existing migrated HDL project instead of recreating it). The container
@@ -95,7 +124,8 @@ fallback supports Docker or Podman (`VIVADO_CONTAINER_ENGINE=docker|podman`). Se
 - `ip/` — reusable SystemVerilog IP catalog ([ip/README.md](ip/README.md))
 - `projects/` — Zion project plus migrated HDL board/variant projects
 - `bdf/` — vendored `custom-tria` board definition files ([bdf/README.md](bdf/README.md))
-- `scripts/` — project creation, build, simulation, release staging, board/IP validation and lint helpers
+- `scripts/` — project creation, build, simulation, release staging, board/IP validation and lint helpers (`board_registry.py`, `project_tool.py`, `ship_project.py` for the generic template flow)
+- `templates/` — default project template (`templates/project/`) copied by `make new-project`
 - `docs/` — address map, SystemVerilog port map and diagrams
 - `task.md` — review findings and their fix status
 
@@ -114,5 +144,6 @@ fallback supports Docker or Podman (`VIVADO_CONTAINER_ENGINE=docker|podman`). Se
 - [SystemVerilog port](docs/systemverilog-port.md)
 - [IP catalog](ip/README.md)
 - [Projects](projects/README.md)
+- [Project workflow — any board, any IP](docs/project-workflow.md)
 - [Verification checklist](docs/verification-checklist.md)
 - [Known issues](issues.md)
