@@ -1,0 +1,13 @@
+# Generated project metadata (used by scripts/create_generic_project.tcl).
+board=zub1cg_sbc
+project=template
+part=xczu1cg-sbva484-1-e
+board_part=custom-tria:ZUBoard_1CG:part0:1.2
+board_part_kind=fixed
+family=zynq_ultra_ps_e
+bdf_repo=1
+template=zion-template-v1
+som_patterns=
+carrier_candidates=
+connectors=
+board_connections=
