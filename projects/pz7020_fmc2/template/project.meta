@@ -1,0 +1,13 @@
+# Generated project metadata (used by scripts/create_generic_project.tcl).
+board=pz7020_fmc2
+project=template
+part=xc7z020clg400-1
+board_part=custom-tria:picozed_7020_fmc2:part0:1.4
+board_part_kind=fixed
+family=processing_system7
+bdf_repo=1
+template=zion-template-v1
+som_patterns=
+carrier_candidates=
+connectors=
+board_connections=
