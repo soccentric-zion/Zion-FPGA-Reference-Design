@@ -1,0 +1,13 @@
+# Generated project metadata (used by scripts/create_generic_project.tcl).
+board=kv260
+project=template
+part=xck26-sfvc784-2LV-c
+board_part=
+board_part_kind=kria
+family=zynq_ultra_ps_e
+bdf_repo=0
+template=zion-template-v1
+som_patterns=*:kv260_som:* *:k26c:*
+carrier_candidates=kv260 kv260_som kv260_carrier
+connectors=som240_1_connector
+board_connections=
