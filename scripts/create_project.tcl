@@ -105,12 +105,14 @@ if {$som_part eq ""} {
     exit 1
 }
 
+set som_is_generic [expr {[lindex [split $som_part ":"] 1] eq "k26c"}]
+
 set carrier_part ""
 foreach carrier_name $carrier_candidates {
     set carrier_part [newest_board_part "*:${carrier_name}:*"]
     if {$carrier_part ne ""} { break }
 }
-if {$carrier_part eq ""} {
+if {$carrier_part eq "" && !$som_is_generic} {
     puts stderr "ERROR: no carrier board part matching [list $carrier_candidates] is installed."
     puts stderr "       Install the Kria ${board} carrier board files (Vivado board store)."
     exit 1
@@ -118,10 +120,19 @@ if {$carrier_part eq ""} {
 
 # carrier_part looks like vendor:name:part0:version; connections reuse
 # vendor, name and version with the connector name in place of part0.
-lassign [split $carrier_part ":"] c_vendor c_name c_part c_rev
 set board_connections {}
-foreach conn $connectors {
-    lappend board_connections $conn "${c_vendor}:${c_name}:${conn}:${c_rev}"
+if {$carrier_part ne ""} {
+    lassign [split $carrier_part ":"] c_vendor c_name c_part c_rev
+    foreach conn $connectors {
+        lappend board_connections $conn "${c_vendor}:${c_name}:${conn}:${c_rev}"
+    }
+    if {$carrier_part eq $som_part} {
+        puts "WARNING: carrier board part equals the SOM board part '$carrier_part';"
+        puts "WARNING: board_connections will reference the SOM's own connectors. Verify in Vivado."
+    }
+} else {
+    puts "WARNING: no ${board} carrier board part is installed; continuing with the generic"
+    puts "WARNING: K26 SOM part and without board_connections (carrier PS presets unavailable)."
 }
 
 puts "INFO: board=$board part=$part"
@@ -134,7 +145,7 @@ puts "INFO: board connections  = $board_connections"
 # and from the carrier-aware Kria SOM part (kv260_som / kr260_som). Falling
 # back to k26c still builds, but the exported XSA then describes fewer PS
 # peripherals than the BSP device tree enables.
-if {[lindex [split $som_part ":"] 1] eq "k26c"} {
+if {$som_is_generic} {
     puts "WARNING: falling back to the generic K26 SOM board part '$som_part'."
     puts "WARNING: carrier-specific PS presets (USB, GEM, SD, DP, I2C) are NOT applied;"
     puts "WARNING: install the Kria ${board}_som board files for a BSP-matching XSA."
@@ -143,13 +154,17 @@ if {[lindex [split $som_part ":"] 1] eq "k26c"} {
 # ---- Project ------------------------------------------------------------------
 create_project -force $proj_name $proj_dir -part $part
 set_property board_part $som_part [current_project]
-set_property board_connections $board_connections [current_project]
+if {[llength $board_connections] > 0} {
+    set_property board_connections $board_connections [current_project]
+}
 set_property target_language Verilog [current_project]
 
 # ---- RTL ---------------------------------------------------------------------
-# The input synchronizer is referenced by the block design (create_bd_cell
-# -type module -reference), so it has to be in the project first.
+# The input synchronizer and ZION control block are referenced by the block
+# design (create_bd_cell -type module -reference), so they have to be in the
+# project first.
 add_files -norecurse [file join $project_dir rtl zion_gpio_sync.v]
+add_files -norecurse [file join $project_dir rtl zion_ctrl.v]
 update_compile_order -fileset sources_1
 
 # ---- IP catalog selection ------------------------------------------------------

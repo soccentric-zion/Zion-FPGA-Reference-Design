@@ -9,7 +9,8 @@
 #                       M_AXI_HPM0_FPD (32-bit) master, pl_clk0 = 100 MHz,
 #                       pl_ps_irq0 enabled
 #   rst_ps8_0_100M      proc_sys_reset on pl_clk0 / pl_resetn0
-#   axi_smc             AXI SmartConnect, 1 SI -> 2 MI
+#   axi_smc             AXI SmartConnect, 1 SI -> 3 MI
+#   zion_ctrl_0         ZION v1.0 AXI4-Lite control/status block (0xA000_0000)
 #   axi_gpio_0          AXI GPIO, dual channel
 #                         ch1: 4-bit output  -> gpio_out[3:0] (board pins, see constraints/)
 #                         ch2: 4-bit input   <- zion_gpio_sync_0 (gpio_in[3:0])
@@ -18,12 +19,11 @@
 #   zion_gpio_sync_0    rtl/zion_gpio_sync.v, 2-FF sync of the async PMOD inputs
 #
 # Channel 1 is configured all-outputs (C_ALL_OUTPUTS=1), so the IP has no
-# gpio_io_i port at all: there is nothing to tie off (ISSUE-17).
+# gpio_io_i port at all: there is nothing to tie off.
 #
 # Address map (see docs/address-map.md, keep both in sync):
-#   0xA000_0000  reserved for the future Zion "ZION" AXI register block
-#                (Zion-HAL platform_zynq.h: the control window)
-#   0xA001_0000  reserved for the matching DMA window
+#   zion_ctrl_0  0xA000_0000  64 KiB  ZION v1.0 control/status register block
+#   (reserved)   0xA001_0000  64 KiB  future matching DMA window (CAPS.DMA=0)
 #   axi_gpio_0   0xA002_0000  64 KiB
 #   axi_intc_0   0xA003_0000  64 KiB
 # The reference peripherals are kept off 0xA000_0000/0xA001_0000 because those
@@ -74,7 +74,12 @@ proc create_zion_bd {} {
 
     # ---- Interconnect -------------------------------------------------------
     set smc [create_bd_cell -type ip -vlnv xilinx.com:ip:smartconnect axi_smc]
-    set_property -dict [list CONFIG.NUM_SI {1} CONFIG.NUM_MI {2}] $smc
+    set_property -dict [list CONFIG.NUM_SI {1} CONFIG.NUM_MI {3}] $smc
+
+    # ---- ZION control/status block ------------------------------------------
+    # rtl/zion_ctrl.v implements the ZION v1.0 identification/control window at
+    # 0xA000_0000. The DMA window at 0xA001_0000 is still reserved.
+    set zion_ctrl [create_bd_cell -type module -reference zion_ctrl zion_ctrl_0]
 
     # ---- AXI GPIO -----------------------------------------------------------
     set gpio [create_bd_cell -type ip -vlnv xilinx.com:ip:axi_gpio axi_gpio_0]
@@ -112,6 +117,7 @@ proc create_zion_bd {} {
         [get_bd_pins zynq_ultra_ps_e_0/maxihpm0_fpd_aclk] \
         [get_bd_pins rst_ps8_0_100M/slowest_sync_clk] \
         [get_bd_pins axi_smc/aclk] \
+        [get_bd_pins zion_ctrl_0/clk] \
         [get_bd_pins axi_gpio_0/s_axi_aclk] \
         [get_bd_pins axi_intc_0/s_axi_aclk] \
         [get_bd_pins zion_gpio_sync_0/clk_i]
@@ -120,6 +126,7 @@ proc create_zion_bd {} {
     connect_bd_net [get_bd_pins rst_ps8_0_100M/interconnect_aresetn] \
         [get_bd_pins axi_smc/aresetn]
     connect_bd_net [get_bd_pins rst_ps8_0_100M/peripheral_aresetn] \
+        [get_bd_pins zion_ctrl_0/resetn] \
         [get_bd_pins axi_gpio_0/s_axi_aresetn] \
         [get_bd_pins axi_intc_0/s_axi_aresetn]
 
@@ -130,6 +137,8 @@ proc create_zion_bd {} {
         [get_bd_intf_pins axi_gpio_0/S_AXI]
     connect_bd_intf_net [get_bd_intf_pins axi_smc/M01_AXI] \
         [get_bd_intf_pins axi_intc_0/s_axi]
+    connect_bd_intf_net [get_bd_intf_pins axi_smc/M02_AXI] \
+        [get_bd_intf_pins zion_ctrl_0/s_axi]
 
     # ---- GPIO pins ----------------------------------------------------------
     connect_bd_net [get_bd_pins axi_gpio_0/gpio_io_o]  $gpio_out
@@ -141,10 +150,13 @@ proc create_zion_bd {} {
     # One interrupt source, so it drives the controller input directly (a
     # single-input xlconcat was just an extra cell).
     connect_bd_net [get_bd_pins axi_gpio_0/ip2intc_irpt] [get_bd_pins axi_intc_0/intr]
-    connect_bd_net [get_bd_pins axi_intc_0/irq] [get_bd_pins zynq_ultra_ps_e_0/pl_ps_irq0]
+    connect_bd_net [get_bd_pins axi_intc_0/irq] \
+        [get_bd_pins {zynq_ultra_ps_e_0/pl_ps_irq0[0]}]
 
     # ---- Address map --------------------------------------------------------
     set space [get_bd_addr_spaces zynq_ultra_ps_e_0/Data]
+    assign_bd_address -offset 0xA0000000 -range 64K -target_address_space $space \
+        [get_bd_addr_segs zion_ctrl_0/s_axi/Reg] -force
     assign_bd_address -offset 0xA0020000 -range 64K -target_address_space $space \
         [get_bd_addr_segs axi_gpio_0/S_AXI/Reg] -force
     assign_bd_address -offset 0xA0030000 -range 64K -target_address_space $space \
