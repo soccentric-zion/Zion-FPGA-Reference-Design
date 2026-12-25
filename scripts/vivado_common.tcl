@@ -21,7 +21,7 @@ proc vz_require_version {required} {
     }
     if {$have ne $required} {
         # The global namespace is spelled out: inside a proc Vivado's env array
-        # is not reachable as a bare `env(...)` element read (ISSUE-17).
+        # is not reachable as a bare `env(...)` element read .
         if {[info exists ::env(VIVADO_VERSION_OVERRIDE)] && $::env(VIVADO_VERSION_OVERRIDE) eq "1"} {
             puts "WARNING: VIVADO_VERSION_OVERRIDE=1 — proceeding with Vivado $have (expected $required)."
             puts "WARNING: the XSA will NOT match meta-zion's rel-v2025.2 layers; testing artifacts only."
@@ -48,8 +48,16 @@ proc vz_error_count {} {
 # Abort when new ERROR messages appeared since $before (a vz_error_count value).
 # Returns the current count so callers can chain checks.
 proc vz_assert_no_new_errors {before context} {
+    if {$before < 0} {
+        puts "WARNING: $context: Vivado error counter unavailable (get_msg_config unsupported); cannot gate on new ERROR messages"
+        return -1
+    }
     set after [vz_error_count]
-    if {$before >= 0 && $after > $before} {
+    if {$after < 0} {
+        puts "WARNING: $context: Vivado error counter became unavailable; cannot gate on new ERROR messages"
+        return -1
+    }
+    if {$after > $before} {
         vz_die "$context produced [expr {$after - $before}] Vivado ERROR message(s); see the log above"
     }
     return $after

@@ -58,7 +58,7 @@ if {[catch {set_property STEPS.WRITE_BITSTREAM.ARGS.BIN_FILE true [get_runs impl
 # errors; PROGRESS alone also reports 100% for a run that finished with
 # failed DRCs or partially-written outputs. $step is the Vivado step name:
 # the STATUS property reads "<step> Complete!" ("synth_design Complete!",
-# "write_bitstream Complete!"), not "Synthesis Complete" (ISSUE-17).
+# "write_bitstream Complete!"), not "Synthesis Complete" .
 proc check_run {run step} {
     set progress [get_property PROGRESS [get_runs $run]]
     set status   [get_property STATUS   [get_runs $run]]

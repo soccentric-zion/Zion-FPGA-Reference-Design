@@ -40,6 +40,8 @@ proc vz_hdl_files_under {dir} {
 #
 # Packaged IP (containing component.xml) is added as an IP repository path.
 # Plain-RTL IP (no component.xml) has its HDL sources added to sources_1.
+# IP-XACT interface-only directories (e.g. ip/interfaces) are added to the IP
+# repository path too so their interface definitions are discoverable.
 proc vz_apply_project_ips {repo_root ip_list_path} {
     set names [vz_read_ip_list $ip_list_path]
     if {[llength $names] == 0} {
@@ -59,16 +61,30 @@ proc vz_apply_project_ips {repo_root ip_list_path} {
             lappend repos $ip_dir
         } else {
             set files [vz_hdl_files_under $ip_dir]
-            if {[llength $files] == 0} {
-                error "IP '$name' has no component.xml and no HDL sources"
+            if {[llength $files] > 0} {
+                puts "INFO: IP '$name' is plain RTL; adding [llength $files] source file(s)"
+                set rtl_files [concat $rtl_files $files]
+            } elseif {[llength [glob -nocomplain -directory $ip_dir -tails *.xml]] > 0} {
+                puts "INFO: IP '$name' provides IP-XACT interface definitions; adding to IP repository path"
+                lappend repos $ip_dir
+            } else {
+                error "IP '$name' has no component.xml, HDL sources, or interface XML"
             }
-            puts "INFO: IP '$name' is plain RTL; adding [llength $files] source file(s)"
-            set rtl_files [concat $rtl_files $files]
         }
     }
 
     if {[llength $repos] > 0} {
-        set_property ip_repo_paths $repos [current_fileset]
+        set existing {}
+        if {![catch {get_property ip_repo_paths [current_fileset]} cur_repos]} {
+            set existing $cur_repos
+        }
+        set merged {}
+        foreach path [concat $existing $repos] {
+            if {$path ne "" && [lsearch -exact $merged $path] < 0} {
+                lappend merged $path
+            }
+        }
+        set_property ip_repo_paths $merged [current_fileset]
         update_ip_catalog
     }
     if {[llength $rtl_files] > 0} {

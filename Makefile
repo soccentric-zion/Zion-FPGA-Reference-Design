@@ -7,13 +7,17 @@
 #   make project   BOARD=kr260        create build/kr260/project/zion_kr260.xpr
 #   make bitstream BOARD=kv260        project + synth/impl -> build/kv260/zion_kv260.{bit,bit.bin,xsa}
 #   make bitstream                    both boards
-#   make sim                          run the synchronizer testbench in XSim
+#   make sim                          run the Zion RTL testbenches in XSim
+#   make release  BOARD=kr260         stage firmware-contract artifacts under build/release/<board>/
+#   make overlay                      compile the reference device-tree overlay (needs dtc)
 #   make hdl-project HDL_BOARD=<b> HDL_PROJECT=<v>  build one migrated HDL project
 #   make hdl-all                      build every migrated HDL board/variant
 #   make all-boards                   build Zion carriers + every migrated HDL project
 #   make all                          same as all-boards (build every board/project)
 #   make boards                       list every buildable board/project
 #   make check-boards                 validate all board/project definitions
+#   make ip-check                     validate the IP catalog metadata/packaging
+#   make ip-package                   package every catalog core in a Vivado run
 #   make lint                         static checks that work without Vivado
 
 # The recipes are POSIX sh today, but hdl-all needs pipefail to notice a failed
@@ -57,14 +61,19 @@ FORCE           ?= 0
 # instead of failing the whole fleet build. Set REQUIRE_LICENSES=1 to make a
 # missing license a hard error again.
 REQUIRE_LICENSES ?= 0
+# Pass HDL_CLEAN=yes to hdl-project/hdl-all to open an existing project and
+# reset it instead of recreating it.
+HDL_CLEAN       ?= no
 # Every migrated HDL project under projects/<board>/<variant>/ with a
 # create_project.tcl is buildable via scripts/create_hdl_project.tcl.
 HDL_PROJECTS    ?= $(sort $(patsubst projects/%/create_project.tcl,%,$(wildcard projects/*/*/create_project.tcl)))
-LINT_SOURCES    := $(shell find scripts ip projects -type f \( -name '*.tcl' -o -name '*.xdc' \) | sort)
+LINT_SOURCES    := $(shell find scripts ip projects bdf -type f \( -name '*.tcl' -o -name '*.xdc' \) | sort)
 
 export VIVADO_VERSION_OVERRIDE
+export JOBS
+export HDL_CLEAN
 
-.PHONY: all build project bitstream sim lint check-vivado check-board check-boards check-hdl-project boards hdl-project hdl-all all-boards clean help
+.PHONY: all build project bitstream sim release overlay lint check check-vivado check-board check-boards check-hdl-project boards hdl-project hdl-all all-boards ip-check ip-package clean help
 
 .DEFAULT_GOAL := help
 
@@ -124,10 +133,25 @@ bitstream: project
 		$(VIVADO_BATCH) -source scripts/build.tcl -tclargs $$b $(JOBS) || exit 1; \
 	done
 
-# Testbench for the input synchronizer (needs Vivado's XSim, so it runs locally).
+# Run the self-checking Zion RTL testbenches (needs Vivado's XSim, so it runs locally).
 sim: check-vivado
-	@echo "==> simulation (projects/zion/tb/zion_gpio_sync_tb.v)"
+	@echo "==> simulation (projects/zion/tb/)"
 	@$(VIVADO_BATCH) -source scripts/sim.tcl || exit 1
+
+# Stage a board's build outputs under the /lib/firmware contract (zion.bit.bin,
+# zion.xsa, reference overlay, checksums).
+release: bitstream
+	@for b in $(BOARD); do \
+		echo "==> release $$b"; \
+		scripts/stage_release.sh $$b || exit 1; \
+	done
+
+overlay:
+	@command -v dtc >/dev/null 2>&1 || { \
+		echo "ERROR: dtc not found (install device-tree-compiler)"; exit 1; }
+	@mkdir -p build/overlay
+	dtc -@ -I dts -O dtb -o build/overlay/zion.dtbo projects/zion/overlay/zion-overlay.dts
+	@echo "INFO: wrote build/overlay/zion.dtbo"
 
 # Create/build one of the hdl reference projects migrated under projects/<board>/<variant>/.
 # Example: make hdl-project HDL_BOARD=u96v2_sbc HDL_PROJECT=base
@@ -140,8 +164,8 @@ check-hdl-project:
 		echo "ERROR: unknown HDL project '$(HDL_BOARD)/$(HDL_PROJECT)'; run 'make boards' to list them"; exit 1; }
 
 hdl-project: check-hdl-project check-vivado
-	@echo "==> hdl project $(HDL_BOARD)/$(HDL_PROJECT)"
-	@$(VIVADO_BATCH) -source scripts/create_hdl_project.tcl -tclargs $(HDL_BOARD) $(HDL_PROJECT) || exit 1
+	@echo "==> hdl project $(HDL_BOARD)/$(HDL_PROJECT) (JOBS=$(JOBS), HDL_CLEAN=$(HDL_CLEAN))"
+	@HDL_CLEAN="$(HDL_CLEAN)" $(VIVADO_BATCH) -source scripts/create_hdl_project.tcl -tclargs $(HDL_BOARD) $(HDL_PROJECT) $(JOBS) || exit 1
 
 # Build every migrated HDL project discovered under projects/<board>/<variant>/.
 # Each run is logged to build/hdl/<board>_<variant>.log so a failure can be
@@ -154,7 +178,7 @@ hdl-all: check-boards check-vivado
 		board=$${p%/*}; project=$${p#*/}; \
 		log=build/hdl/$${board}_$${project}.log; \
 		echo "==> hdl project $$board/$$project"; \
-		if $(VIVADO_BATCH) -source scripts/create_hdl_project.tcl -tclargs $$board $$project 2>&1 | tee $$log; then \
+		if HDL_CLEAN="$(HDL_CLEAN)" $(VIVADO_BATCH) -source scripts/create_hdl_project.tcl -tclargs $$board $$project $(JOBS) 2>&1 | tee $$log; then \
 			continue; \
 		fi; \
 		if [ "$(REQUIRE_LICENSES)" != "1" ] && grep -q "Detected missing license" $$log; then \
@@ -173,10 +197,29 @@ hdl-all: check-boards check-vivado
 # Build everything: both Zion carriers and every migrated HDL board/variant.
 all-boards: bitstream hdl-all
 
+# Validate the IP catalog metadata and packaging scripts.
+ip-check:
+	@$(PYTHON) scripts/check_ip.py
+
+# Repackage every catalog core that has a packaging Tcl script, in a scratch
+# copy under build/ip_package/ so the source catalog stays clean.
+ip-package: check-vivado
+	@for f in ip/*/*.tcl; do \
+		d=$${f%%/*}; d=$${d##*/}; \
+		n=$$(basename $$f .tcl); \
+		[ "$$n" = "$$d" ] || continue; \
+		echo "==> ip package $$d"; \
+		$(VIVADO_BATCH) -source scripts/makeip.tcl -tclargs $$d --temp || exit 1; \
+	done
+
 # Static checks that do not need Vivado: this is what CI can actually run.
 lint:
 	@echo "==> board/project definitions"
 	@$(PYTHON) scripts/check_boards.py
+	@echo "==> IP catalog"
+	@$(PYTHON) scripts/check_ip.py
+	@echo "==> python syntax"
+	@$(PYTHON) -c 'import ast, pathlib, sys; [ast.parse(p.read_text(), filename=str(p)) for p in sorted(pathlib.Path("scripts").glob("*.py"))]'
 	@echo "==> tcl/xdc syntax"
 	@if [ -n "$(TCLSH)" ]; then \
 		$(TCLSH) scripts/lint.tcl $(LINT_SOURCES); \
@@ -187,11 +230,14 @@ lint:
 		echo "==> shellcheck herdr.sh"; \
 		shellcheck -S warning herdr.sh; \
 	else \
-		echo "==> shellcheck not installed, skipping herdr.sh"; \
+		echo "WARNING: shellcheck not installed; skipping herdr.sh (install shellcheck for full lint)"; \
 	fi
 
+# Aggregate static check target (kept separate from `make build`, which is CI's no-op).
+check: lint
+
 clean:
-	rm -rf ./build ./.Xil ./.vscode ./.idea
+	rm -rf ./build ./.Xil ./.vscode ./.idea ./scripts/__pycache__
 	rm -f ./*.jou ./*.log ./*.str ./*.rpt ./vivado_pid*.zip \
 	  ./hs_err_pid*.log \
 	  ./*.bit ./*.bit.bin ./*.xsa ./*.hwh ./*.dcp \
@@ -203,18 +249,24 @@ help:
 	@echo "  make build                          Print a message (no Vivado in CI; build locally)"
 	@echo "  make project   [BOARD=kr260|kv260]  Create the Vivado project(s) (default: both)"
 	@echo "  make bitstream [BOARD=kr260|kv260]  Build .bit + .bit.bin + .xsa into build/<board>/ (default: both)"
-	@echo "  make sim                            Run the synchronizer testbench (needs Vivado XSim)"
+	@echo "  make sim                            Run the Zion RTL testbenches (needs Vivado XSim)"
+	@echo "  make release [BOARD=kr260|kv260]    Stage zion.bit.bin/.xsa/overlay + checksums into build/release/<board>/"
+	@echo "  make overlay                        Compile the reference overlay with dtc into build/overlay/"
 	@echo "  make hdl-project HDL_BOARD=<b> HDL_PROJECT=<v>  Build a migrated hdl reference project"
 	@echo "  make hdl-all                        Build every migrated HDL project (all boards/variants)"
 	@echo "  make all-boards                     Build both Zion carriers and all migrated HDL projects"
 	@echo "  make all                            Same as all-boards (build every board/project)"
 	@echo "  make boards                         List every buildable board/project"
 	@echo "  make check-boards                   Validate all board/project definitions (no Vivado)"
-	@echo "  make lint                           Static checks on all boards, Tcl/XDC and herdr.sh (no Vivado)"
+	@echo "  make ip-check                       Validate IP catalog metadata/packaging (no Vivado)"
+	@echo "  make ip-package                     Repackage every catalog IP in a Vivado scratch copy"
+	@echo "  make lint                           Static checks on boards, IP catalog, Python, Tcl/XDC and herdr.sh (no Vivado)"
+	@echo "  make check                          Alias for lint (static checks)"
 	@echo "  make clean                          Remove build/ and Vivado scratch files"
 	@echo "  make help                           Show this help"
 	@echo ""
 	@echo "Local targets need Vivado $(VIVADO_VERSION) on PATH. If no native Vivado is present and"
 	@echo "Docker is available, the 2024.1 test container is used automatically (test artifacts only)."
 	@echo "Optional: JOBS=$(JOBS), VIVADO=<path>, FORCE=1 (recreate an existing project instead of reusing it)."
+	@echo "          HDL_CLEAN=yes (reset an existing migrated HDL project instead of recreating it)."
 	@echo "          REQUIRE_LICENSES=1 (fail instead of skipping projects with a missing AMD IP license)."
