@@ -68,14 +68,14 @@ creative file names; module names are kept stable for IP integration.
 | `custom_hdmi_in` | packaged custom IP | custom HDMI input |
 | `custom_hdmi_out` | packaged custom IP | custom HDMI output |
 | `dds_compiler` | packaging Tcl + RTL | scaffold; AMD DDS Compiler integration pending |
-| `debounce` | packaging Tcl + RTL | input debounce |
+| `debounce` | packaged custom IP | input debounce |
 | `displayport_tx` | packaging Tcl + RTL | scaffold; AMD DisplayPort TX Subsystem integration pending (licensed IP) |
 | `ethernet_10g_25g` | packaging Tcl + RTL | scaffold; AMD 10G/25G Ethernet integration pending (licensed IP) |
 | `fifo_generator` | packaging Tcl + RTL | scaffold; AMD FIFO Generator integration pending |
 | `fir_compiler` | packaging Tcl + RTL | scaffold; AMD FIR Compiler integration pending |
 | `floating_point` | packaging Tcl + RTL | scaffold; AMD Floating Point IP integration pending |
 | `gamma_3d_lut` | packaging Tcl + RTL | scaffold; custom RTL pending |
-| `hdmi_720p` | packaging Tcl + RTL | 720p HDMI |
+| `hdmi_720p` | packaged custom IP | 720p HDMI |
 | `hdmi_rx_subsystem` | packaging Tcl + RTL | scaffold; AMD HDMI 1.4 RX Subsystem integration pending (licensed IP) |
 | `hdmi_tx_subsystem` | packaging Tcl + RTL | scaffold; AMD HDMI 1.4 TX Subsystem integration pending (licensed IP) |
 | `i2s_txrx` | packaging Tcl + RTL | scaffold; AMD I2S Transmitter/Receiver integration pending |
@@ -84,8 +84,8 @@ creative file names; module names are kept stable for IP integration.
 | `isp_pipeline` | packaging Tcl + RTL | scaffold; custom RTL pending |
 | `jpeg_codec` | packaging Tcl + RTL | scaffold; custom RTL pending |
 | `jtag_to_axi` | packaging Tcl + RTL | scaffold; AMD JTAG-to-AXI Master integration pending |
-| `led_mgr` | packaging Tcl + RTL | LED manager |
-| `microphone_mgr` | packaging Tcl + RTL | microphone manager |
+| `led_mgr` | packaged custom IP | LED manager |
+| `microphone_mgr` | packaged custom IP | microphone manager |
 | `mig_ddr4` | packaging Tcl + RTL | scaffold; AMD MIG DDR4 integration pending |
 | `mipi_csi2_rx` | packaging Tcl + RTL | scaffold; AMD MIPI CSI-2 RX Subsystem integration pending |
 | `mipi_dphy` | packaging Tcl + RTL | scaffold; AMD MIPI D-PHY integration pending |
@@ -98,8 +98,8 @@ creative file names; module names are kept stable for IP integration.
 | `PWM_w_Int` | packaged custom IP | PWM with interrupt; used by `u96v2_sbc/base` |
 | `quadrature_encoder` | packaging Tcl + RTL | scaffold; custom RTL pending |
 | `safety_ecc_lockstep` | packaging Tcl + RTL | scaffold; custom RTL pending |
-| `signal_duplication_block` | plain SystemVerilog | signal duplicator |
-| `spi_interface` | packaging Tcl + RTL | SPI interface |
+| `signal_duplication_block` | packaged custom IP | signal duplicator |
+| `spi_interface` | packaged custom IP | SPI interface |
 | `SysGen_pdm_filt_v1_0` | packaged SysGen IP | PDM filter; Simulink model/generated captures excluded |
 | `sysmgmt_wizard` | packaging Tcl + RTL | scaffold; AMD System Management Wizard integration pending |
 | `sysmon_xadc` | packaging Tcl + RTL | scaffold; AMD SysMon / XADC integration pending |
@@ -116,12 +116,12 @@ creative file names; module names are kept stable for IP integration.
 | `vitis_ai_dpu_b4096` | packaging Tcl + RTL | scaffold; AMD Vitis AI DPU B4096 integration pending |
 | `vitis_vision_accel` | packaging Tcl + RTL | scaffold; Vitis HLS accelerator pending |
 | `vpss` | packaging Tcl + RTL | scaffold; AMD Video Processing Subsystem integration pending |
-| `vtiming_gen` | packaging Tcl + RTL | video timing generator |
+| `vtiming_gen` | packaged custom IP | video timing generator |
 | `xdma_pcie` | packaging Tcl + RTL | scaffold; AMD XDMA PCIe integration pending (licensed IP) |
 | `xilinx.com_user_alpha_control_1.0` | packaged custom IP | alpha control |
 | `xilinx.com_user_Subset_1.0` | packaged custom IP | subset block |
 | `xilinx_pcie_2_1_ep_7x` | vendor IP sources | PCIe endpoint 7-series; check license/regeneration |
-| `zed_ali3_controller` | packaging Tcl + RTL | Zed ALI3 controller |
+| `zed_ali3_controller` | packaged custom IP | Zed ALI3 controller |
 | `zed_hdmi_out` | packaged custom IP | Zed HDMI output |
 | `zynqmp_ps_pcie` | packaging Tcl + RTL | scaffold; hard PS IP reference only |
 
