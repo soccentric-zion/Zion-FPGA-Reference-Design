@@ -118,7 +118,7 @@ module hdmi (
         .hblank_out    (csc_hblank)
     );
 
-    adv7511_embed_syncs i_adv7511_embed_syncs (
+    hdmi_720p_embed_syncs i_adv7511_embed_syncs (
         .clk            (clk),
         .vsync_i        (csc_vsync),
         .hsync_i        (csc_hsync),

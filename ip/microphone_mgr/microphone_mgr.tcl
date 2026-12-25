@@ -37,9 +37,9 @@ proc make_ip {ip_name} {
 
    # Set the File Groups for this IP core.
    ipx::add_file_group -type utility xilinx_utilityxitfiles [ipx::current_core]
-   ipx::add_file misc/custom_logo.png [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]
-   set_property type LOGO [ipx::get_files misc/custom_logo.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
-   set_property is_include false [ipx::get_files misc/custom_logo.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
+   ipx::add_file misc/logo.png [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]
+   set_property type LOGO [ipx::get_files misc/logo.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
+   set_property is_include false [ipx::get_files misc/logo.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
    
    # Generate the XGUI files to accompany this IP core.
    ipx::create_xgui_files [ipx::current_core]

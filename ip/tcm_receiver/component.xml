@@ -1150,7 +1150,7 @@
     <spirit:fileSet>
       <spirit:name>xilinx_utilityxitfiles_view_fileset</spirit:name>
       <spirit:file>
-        <spirit:name>xgui/CUSTOM_EM_sRGB_150x53px.png</spirit:name>
+        <spirit:name>xgui/logo_150x53.png</spirit:name>
         <spirit:userFileType>LOGO</spirit:userFileType>
         <spirit:isIncludeFile>false</spirit:isIncludeFile>
       </spirit:file>

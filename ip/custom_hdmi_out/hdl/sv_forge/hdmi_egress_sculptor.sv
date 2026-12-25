@@ -131,6 +131,10 @@ module custom_hdmi_out #(
                video_r <= video_data_es[15:0];
             end
          end
+      end else begin : VIDEO_PORTS_UNSUPPORTED_GEN
+         always_ff @(posedge clk) begin
+            video_r <= 16'h0;
+         end
       end
    endgenerate
 

@@ -2,7 +2,7 @@
 <spirit:component xmlns:xilinx="http://www.xilinx.com" xmlns:spirit="http://www.spiritconsortium.org/XMLSchema/SPIRIT/1685-2009" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <spirit:vendor>xilinx.com</spirit:vendor>
   <spirit:library>ip</spirit:library>
-  <spirit:name>v_osd</spirit:name>
+  <spirit:name>v_osd_v6_0</spirit:name>
   <spirit:version>6.0</spirit:version>
   <spirit:busInterfaces>
     <spirit:busInterface>
@@ -872,15 +872,6 @@
         </spirit:parameters>
       </spirit:view>
       <spirit:view>
-        <spirit:name>xilinx_cmodelsimulation</spirit:name>
-        <spirit:displayName>C Simulation</spirit:displayName>
-        <spirit:envIdentifier>cSource:vivado.xilinx.com:simulation.cmodel</spirit:envIdentifier>
-        <spirit:language>c</spirit:language>
-        <spirit:fileSetRef>
-          <spirit:localName>xilinx_cmodelsimulation_view_fileset</spirit:localName>
-        </spirit:fileSetRef>
-      </spirit:view>
-      <spirit:view>
         <spirit:name>xilinx_datasheet</spirit:name>
         <spirit:displayName>Vivado Data Sheet</spirit:displayName>
         <spirit:envIdentifier>:vivado.xilinx.com:docs.datasheet</spirit:envIdentifier>
@@ -959,7 +950,7 @@
         <spirit:displayName>Verilog Simulation</spirit:displayName>
         <spirit:envIdentifier>verilogSource:vivado.xilinx.com:simulation</spirit:envIdentifier>
         <spirit:language>verilog</spirit:language>
-        <spirit:modelName>v_osd</spirit:modelName>
+        <spirit:modelName>v_osd_v6_0</spirit:modelName>
         <spirit:fileSetRef>
           <spirit:localName>xilinx_verilogbehavioralsimulation_xilinx_com_ip_v_tc_6_1__ref_view_fileset</spirit:localName>
         </spirit:fileSetRef>
@@ -978,7 +969,7 @@
         <spirit:displayName>Verilog Synthesis</spirit:displayName>
         <spirit:envIdentifier>verilogSource:vivado.xilinx.com:synthesis</spirit:envIdentifier>
         <spirit:language>verilog</spirit:language>
-        <spirit:modelName>v_osd</spirit:modelName>
+        <spirit:modelName>v_osd_v6_0</spirit:modelName>
         <spirit:fileSetRef>
           <spirit:localName>xilinx_verilogsynthesis_xilinx_com_ip_v_tc_6_1__ref_view_fileset</spirit:localName>
         </spirit:fileSetRef>
@@ -3381,17 +3372,6 @@
       <spirit:file>
         <spirit:name>bd/v_osd_v6_0_datatype.tcl</spirit:name>
         <spirit:fileType>tclSource</spirit:fileType>
-      </spirit:file>
-    </spirit:fileSet>
-    <spirit:fileSet>
-      <spirit:name>xilinx_cmodelsimulation_view_fileset</spirit:name>
-      <spirit:file>
-        <spirit:name>cmodel/v_osd_v6_0_bitacc_cmodel_lin64.licensed.lna</spirit:name>
-        <spirit:userFileType>encryptedLNA</spirit:userFileType>
-      </spirit:file>
-      <spirit:file>
-        <spirit:name>cmodel/v_osd_v6_0_bitacc_cmodel_nt64.licensed.lna</spirit:name>
-        <spirit:userFileType>encryptedLNA</spirit:userFileType>
       </spirit:file>
     </spirit:fileSet>
     <spirit:fileSet>

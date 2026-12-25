@@ -40,9 +40,9 @@ proc make_ip {ip_name} {
 
    # Set the File Groups for this IP core.
    ipx::add_file_group -type utility xilinx_utilityxitfiles [ipx::current_core]
-   ipx::add_file misc/custom_logo.png [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]
-   set_property type LOGO [ipx::get_files misc/custom_logo.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
-   set_property is_include false [ipx::get_files misc/custom_logo.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
+   ipx::add_file misc/logo.png [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]
+   set_property type LOGO [ipx::get_files misc/logo.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
+   set_property is_include false [ipx::get_files misc/logo.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
    
    # Create the port map assignments for this IP core.
    ipx::add_ports_from_hdl [ipx::current_core] -top_level_hdl_file hdl/sv_forge/pwm_pulse_sculptor.sv -top_module_name PWM_w_Int

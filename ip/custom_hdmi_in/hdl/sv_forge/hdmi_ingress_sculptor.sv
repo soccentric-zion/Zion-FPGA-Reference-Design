@@ -26,7 +26,7 @@ module custom_hdmi_in #(
    output logic       video_vblank,
    output logic       video_hblank,
    output logic       video_de,
-   output wire [C_DATA_WIDTH-1:0] video_data,
+   output logic [C_DATA_WIDTH-1:0] video_data,
    // Debug Port
    output logic [23:0] debug_o
 );
@@ -180,9 +180,8 @@ module custom_hdmi_in #(
       end
 
       // End of Inactive Video (blank line)
-      // NOTE: the VHDL source tests video_d2 twice (video_d1 is not tested here)
       eav_vb = 1'b0;
-      if ((video_d3 == 16'hFFFF) && (video_d2 == 16'h0000) && (video_d2 == 16'h0000) && (video_r == 16'hB6B6)) begin
+      if ((video_d3 == 16'hFFFF) && (video_d2 == 16'h0000) && (video_d1 == 16'h0000) && (video_r == 16'hB6B6)) begin
          eav_vb = 1'b1;
       end
 
@@ -235,8 +234,8 @@ module custom_hdmi_in #(
    // Video Ports
    //
 
-   // NOTE: the VHDL source only generates the video port registers for
-   // C_DATA_WIDTH = 16 (outputs are left undriven for other widths).
+   // C_DATA_WIDTH = 16 is the supported configuration; tie the outputs to a
+   // defined value for other widths instead of leaving them undriven.
    generate
       if (C_DATA_WIDTH == 16) begin : VIDEO_PORTS_16BIT_GEN
          always_ff @(posedge clk) begin : video_ports_16bit_oregs_l
@@ -246,6 +245,13 @@ module custom_hdmi_in #(
             video_hblank <= hblank;
             video_de     <= de;
             video_data   <= video_d4;
+         end
+      end else begin : VIDEO_PORTS_UNSUPPORTED_GEN
+         always_ff @(posedge clk) begin : video_ports_unsupported_oregs_l
+            video_vblank <= 1'b0;
+            video_hblank <= 1'b0;
+            video_de     <= 1'b0;
+            video_data   <= {C_DATA_WIDTH{1'b0}};
          end
       end
    endgenerate

@@ -4,7 +4,7 @@
 // Copyright (c) 2026 SOCCENTRIC. All rights reserved.
 ////////////////////////////////////////////////////////////////////////////////
 
-module adv7511_embed_syncs (
+module hdmi_720p_embed_syncs (
     input  logic       clk,
     // Video Input
     input  logic       vsync_i,

@@ -78,6 +78,13 @@ module zed_hdmi_out #(
                 hsync_r <= video_hsync;
                 de_r    <= video_de;
             end
+        end else begin : VIDEO_PORTS_UNSUPPORTED_GEN
+            always_ff @(posedge clk) begin
+                video_r <= 16'h0;
+                vsync_r <= 1'b0;
+                hsync_r <= 1'b0;
+                de_r    <= 1'b0;
+            end
         end
     endgenerate
 

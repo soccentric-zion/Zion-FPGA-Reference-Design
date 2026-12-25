@@ -154,20 +154,20 @@ remain. Use `SysGen_pdm_filt_v1_0` (module `pdm_filt`, ports `pdm_in`, `clk`,
 
 `ip/interfaces` contains only IP-XACT bus/abstraction definitions (`custom_ali3`,
 `custom_hdmi`, `onsemi_vita_cam`, `onsemi_vita_spi`, `SF_SM_Master_Bus` and their
-`_rtl` variants). It has no `component.xml` and no HDL, so the current
-`scripts/ip_common.tcl` (`vz_apply_project_ips`) cannot select it through
-`ip.list` and will reject it if listed. Projects that consume catalog cores
-referencing these interfaces must register the interface XML through Vivado's
-IP interface repository separately until `ip_common.tcl` gains explicit
-`interfaces` handling.
+`_rtl` variants). A project that consumes a catalog core referencing these
+interfaces lists `interfaces` alongside the core in its `ip.list`;
+`scripts/ip_common.tcl` (`vz_apply_project_ips`) recognizes an XML-only interface
+directory and adds it to the project's `ip_repo_paths` (appending to any paths
+already configured).
 
 ## RTL notes
 
-- `custom_hdmi_in`, `custom_hdmi_out`, and `zed_hdmi_out` generate their video
-  port registers only for `C_DATA_WIDTH == 16`; the package parameter defaults
-  to 16 and other widths leave those paths undriven. Use 16-bit.
-- `custom_hdmi_in/hdl/sv_forge/hdmi_ingress_sculptor.sv` preserves the upstream
-  duplicated `video_d2` comparison in the CCIR656 decode logic.
+- `custom_hdmi_in` and `zed_hdmi_out` support `C_DATA_WIDTH == 16`; other widths
+  are tied to zero (the package parameter defaults to 16). `custom_hdmi_out`
+  also expects `C_DATA_WIDTH == 16` for its video path. Use 16-bit.
+- `custom_hdmi_in/hdl/sv_forge/hdmi_ingress_sculptor.sv` now checks `video_d1`
+  (not `video_d2` twice) in the CCIR656 end-of-inactive-video decode, matching
+  the other sync-code checks.
 - `debounce/hdl/sv_forge/glitch_tamer.sv` samples `signal_in` directly into its
   shift register without a 2-FF synchronizer; add an external synchronizer if
   `signal_in` is asynchronous to `clk`.
@@ -185,7 +185,7 @@ python3 scripts/check_ip.py
 It verifies `component.xml` file references, packaging Tcl `file_list`/top
 modules and logo paths, duplicate module/package declarations, and that every
 directory in the [Cores](#cores) table exists. It exits non-zero on errors and
-is not yet invoked by `make lint`.
+is run by `make lint` (`make ip-check` runs it standalone).
 
 ## Provenance and licensing
 

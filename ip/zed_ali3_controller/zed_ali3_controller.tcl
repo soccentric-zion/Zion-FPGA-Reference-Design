@@ -41,9 +41,9 @@ proc make_ip {ip_name} {
 
    # Set the File Groups for this IP core.
    ipx::add_file_group -type utility xilinx_utilityxitfiles [ipx::current_core]
-   ipx::add_file misc/CUSTOM_EM_sRGB_150x53px.png [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]
-   set_property type LOGO [ipx::get_files misc/CUSTOM_EM_sRGB_150x53px.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
-   set_property is_include false [ipx::get_files misc/CUSTOM_EM_sRGB_150x53px.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
+   ipx::add_file misc/logo_150x53.png [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]
+   set_property type LOGO [ipx::get_files misc/logo_150x53.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
+   set_property is_include false [ipx::get_files misc/logo_150x53.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
    
    # Set the Customization Parameters for this IP core.
    ipx::add_user_parameter C_DATA_WIDTH [ipx::current_core]

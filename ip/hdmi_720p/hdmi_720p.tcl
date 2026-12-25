@@ -14,7 +14,7 @@ proc make_ip {ip_name} {
    set proj_name [get_projects $ip_name]
    set proj_fileset [get_filesets sources_1]
    add_files -norecurse -scan_for_includes -fileset $proj_fileset $file_list
-   set_property "top" "$ip_name" $proj_fileset
+   set_property "top" "hdmi" $proj_fileset
    ipx::package_project -root_dir .
    
    # Set the IP core information properties.
@@ -42,9 +42,9 @@ proc make_ip {ip_name} {
 
    # Set the File Groups for this IP core.
    ipx::add_file_group -type utility xilinx_utilityxitfiles [ipx::current_core]
-   ipx::add_file misc/CUSTOM_EM_sRGB_150x53px.png [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]
-   set_property type LOGO [ipx::get_files misc/CUSTOM_EM_sRGB_150x53px.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
-   set_property is_include false [ipx::get_files misc/CUSTOM_EM_sRGB_150x53px.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
+   ipx::add_file misc/logo_150x53.png [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]
+   set_property type LOGO [ipx::get_files misc/logo_150x53.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
+   set_property is_include false [ipx::get_files misc/logo_150x53.png -of_objects [ipx::get_file_groups xilinx_utilityxitfiles -of_objects [ipx::current_core]]]
      
    # Generate the XGUI files to accompany this IP core.
    ipx::create_xgui_files [ipx::current_core]
