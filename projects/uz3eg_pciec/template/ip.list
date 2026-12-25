@@ -1,0 +1,5 @@
+# IP catalog entries used by the template project (one directory name per line).
+# Only these directories under ip/ are added to the Vivado project.
+# Managed by: make add-ip BOARD=uz3eg_pciec PROJECT=template IPS="..."
+PWM_w_Int
+debounce
