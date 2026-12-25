@@ -38,7 +38,8 @@ proc make_ip {ip_name} {
                                     {artix7l} {Pre-Production}\
                                     {aartix7} {Pre-Production}\
                                     {artix7} {Pre-Production}\
-                                    {zynq} {Production}} [ipx::current_core]
+                                    {zynq} {Production}\
+                                    {ZYNQUPLUS} {Production}} [ipx::current_core]
 
    # Set the File Groups for this IP core.
    ipx::add_file_group -type utility xilinx_utilityxitfiles [ipx::current_core]

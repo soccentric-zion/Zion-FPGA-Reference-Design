@@ -31,7 +31,8 @@ proc make_ip {ip_name} {
                                     {artix7l} {Pre-Production}\
                                     {aartix7} {Pre-Production}\
                                     {artix7} {Pre-Production}\
-                                    {zynq} {Production}} [ipx::current_core]
+                                    {zynq} {Production}\
+                                    {ZYNQUPLUS} {Production}} [ipx::current_core]
    ipx::save_core [ipx::current_core]
    close_project
 }
