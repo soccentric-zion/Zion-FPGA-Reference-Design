@@ -18,4 +18,4 @@ Background and reference: [docs/overview.md](docs/overview.md).
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+Dual licensed: AGPL-3.0-only ([LICENSE](LICENSE)) or a [proprietary license](LICENSE-PROPRIETARY.md). Third-party code keeps its own license.
