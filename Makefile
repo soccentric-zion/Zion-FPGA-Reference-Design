@@ -378,3 +378,8 @@ setup:
 .PHONY: test
 test:
 	@echo "Zion-FPGA-Reference-Design: not applicable: this repository has no test step."
+
+# Standard fleet target: run the same stages as .basecamp.yml locally.
+.PHONY: ci
+ci: ## Run the Basecamp pipeline stages locally (setup, build, test, lint)
+	@./bootstrap.sh
