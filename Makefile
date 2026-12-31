@@ -38,16 +38,18 @@ IP              ?=
 IPS             ?= $(IP)
 JOBS            ?= 4
 
-# Prefer a native Vivado on PATH. When none is installed but Docker is
-# available, fall back to the 2024.1 test-container wrapper. Its artifacts are
+# Docker is the default build: use the 2024.1 test-container wrapper whenever
+# Docker or Podman is available, even if a native Vivado is on PATH. Pass
+# VIVADO=vivado (or a path) to opt into a native install. If no container
+# engine is present, fall back to native Vivado. The container's artifacts are
 # for testing only (the version gate still warns), so enable the documented
-# override automatically for that fallback.
+# override automatically for that path.
 ifeq ($(origin VIVADO), undefined)
-  ifneq ($(shell command -v vivado 2>/dev/null),)
-    VIVADO := vivado
-  else ifneq ($(shell command -v docker 2>/dev/null || command -v podman 2>/dev/null),)
+  ifneq ($(shell command -v docker 2>/dev/null || command -v podman 2>/dev/null),)
     VIVADO := $(CURDIR)/scripts/vivado-docker.sh
     VIVADO_VERSION_OVERRIDE ?= 1
+  else ifneq ($(shell command -v vivado 2>/dev/null),)
+    VIVADO := vivado
   else
     VIVADO := vivado
   endif
@@ -361,8 +363,18 @@ help:
 	@echo "  make clean                          Remove build/ and Vivado scratch files"
 	@echo "  make help                           Show this help"
 	@echo ""
-	@echo "Local targets need Vivado $(VIVADO_VERSION) on PATH. If no native Vivado is present and"
-	@echo "Docker is available, the 2024.1 test container is used automatically (test artifacts only)."
+	@echo "Local targets build in Docker by default via the 2024.1 test container (test artifacts only)."
+	@echo "Pass VIVADO=vivado to use a native Vivado $(VIVADO_VERSION) install instead."
 	@echo "Optional: JOBS=$(JOBS), VIVADO=<path>, FORCE=1 (recreate an existing project instead of reusing it)."
 	@echo "          HDL_CLEAN=yes (reset an existing migrated HDL project instead of recreating it)."
 	@echo "          REQUIRE_LICENSES=1 (fail instead of skipping projects with a missing AMD IP license)."
+
+# Standard fleet targets: every repository exposes setup/build/test/lint.
+
+.PHONY: setup
+setup:
+	@echo "Zion-FPGA-Reference-Design: not applicable: this repository has no setup step."
+
+.PHONY: test
+test:
+	@echo "Zion-FPGA-Reference-Design: not applicable: this repository has no test step."
