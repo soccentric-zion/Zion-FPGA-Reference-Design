@@ -64,7 +64,7 @@ There are also **25 migrated HDL board/variant projects** under `projects/<board
 
 ### Build
 
-Requires **Vivado 2025.2** on `PATH`; if no native Vivado is available and Docker is present, the test container wrapper is used automatically (test artifacts only).
+Builds run in **Docker** by default via the 2024.1 test container (test artifacts only). Pass `VIVADO=vivado` to use a native **Vivado 2025.2** install on `PATH` instead.
 
 ```sh
 make boards                    # list every buildable board/project
@@ -118,8 +118,9 @@ APU/Linux applications; `make ship` packages the drivers for the project's
 
 Optional variables: `JOBS=<n>` (default 4; also passed to migrated HDL builds),
 `VIVADO=<path>`, `FORCE=1` (recreate an existing Zion project), `HDL_CLEAN=yes`
-(reset an existing migrated HDL project instead of recreating it). The container
-fallback supports Docker or Podman (`VIVADO_CONTAINER_ENGINE=docker|podman`). See
+(reset an existing migrated HDL project instead of recreating it). The default
+Docker build supports Docker or Podman (`VIVADO_CONTAINER_ENGINE=docker|podman`);
+pass `VIVADO=vivado` for a native Vivado. See
 [projects/README.md](../projects/README.md) for the migrated HDL project layout.
 
 ### Repository Layout

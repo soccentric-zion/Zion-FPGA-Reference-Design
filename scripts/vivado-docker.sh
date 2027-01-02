@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# vivado-docker.sh — run Vivado in a container when no native Vivado is installed.
+# vivado-docker.sh — run Vivado in a container (the default build path).
 #
-# The Makefile uses this automatically when `vivado` is not on PATH, so
+# The Makefile prefers this wrapper whenever Docker or Podman is available, so
 # `make project`, `make bitstream`, `make sim` and `make ip-package` work in
-# environments (like this repo's CI/dev boxes) that provide the fleet test image
-# instead of a local Vivado install. Native Vivado on PATH always takes
-# precedence.
+# environments (like this repo's CI/dev boxes) that provide the fleet test image.
+# Pass VIVADO=vivado to use a native Vivado install instead.
 #
 # Environment:
 #   VIVADO_IMAGE      container image to use (default: zion-vivado:2024.1)

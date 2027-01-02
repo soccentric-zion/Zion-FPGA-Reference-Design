@@ -8,7 +8,7 @@ must be completed before tagging a release.
 
 - [ ] `make lint` passes on the release commit (includes board, IP catalog, Python
       syntax and Tcl/XDC checks).
-- [ ] If using the container fallback, confirm `docker` or `podman` is selected
+- [ ] For the default Docker build, confirm `docker` or `podman` is selected
       (set `VIVADO_CONTAINER_ENGINE=podman` to force Podman) and that any external
       license file referenced by `XILINXD_LICENSE_FILE` / `LM_LICENSE_FILE` mounts.
 - [ ] `make check-vivado` reports Vivado `v2025.2` (no override warning).
